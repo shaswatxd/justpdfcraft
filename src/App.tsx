@@ -74,6 +74,7 @@ export function App() {
           />
         ) : (
           <div className="space-y-3 pb-12">
+            <h1 className="sr-only">JustPDFCraft - Fast, Private In-Browser PDF Tools</h1>
             <Hero searchQuery={searchQuery} onSearchChange={setSearchQuery} />
             <ToolGrid
               tools={TOOLS}

@@ -55,7 +55,7 @@ async function clickActionButton(page, text) {
 }
 
 async function waitForSuccess(page, timeout = 15000) {
-  await page.locator('h1:has-text("Document Crafted Successfully!")').waitFor({ state: 'visible', timeout });
+  await page.locator('h1:has-text("Your file is ready")').waitFor({ state: 'visible', timeout });
 }
 
 async function runAudit() {
@@ -127,7 +127,7 @@ async function runAudit() {
     // ----------------------------------------------------
     // TEST 2: SEARCH FILTER
     // ----------------------------------------------------
-    const searchInput = page.locator('input[placeholder*="Search all tools"]');
+    const searchInput = page.locator('input[placeholder*="Search"]');
     await searchInput.fill('merge');
     await page.waitForTimeout(300);
     let cards = await page.locator('.group.relative.bg-white').count();
@@ -165,7 +165,7 @@ async function runAudit() {
     if (await megaMenuBtn.isVisible()) {
       await megaMenuBtn.click();
       await page.waitForTimeout(300);
-      const dropdownItems = await page.locator('.animate-in button').count();
+      const dropdownItems = await page.locator('.absolute.right-0 button').count();
       if (dropdownItems >= 20) {
         record('mega-menu', 'All Tools Mega Menu Dropdown', 'Navigation', 'PASS', `${dropdownItems} items listed`);
       } else {

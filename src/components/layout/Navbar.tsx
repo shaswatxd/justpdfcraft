@@ -25,7 +25,8 @@ import {
   FileSearch,
   GitCompare,
   EyeOff,
-  PenLine
+  PenLine,
+  Github
 } from 'lucide-react';
 import { ToolId } from '../../types/pdf';
 import { TOOLS, CATEGORIES } from '../../config/tools';
@@ -262,14 +263,29 @@ export const Navbar: React.FC<NavbarProps> = ({ currentToolId, onSelectTool }) =
             </div>
           </nav>
 
-          {/* Mobile menu toggle */}
-          <div className="flex lg:hidden items-center">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+          {/* Actions & Links */}
+          <div className="flex items-center gap-2">
+            <a
+              href="https://github.com/shaswatxd/justpdfcraft"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="ShaswatCrafts on GitHub"
+              aria-label="ShaswatCrafts on GitHub"
+              className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg border border-slate-200/80 transition-colors flex items-center justify-center shadow-2xs group"
             >
-              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
+              <Github size={18} className="transition-transform group-hover:scale-110" />
+            </a>
+
+            {/* Mobile menu toggle */}
+            <div className="flex lg:hidden items-center">
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className="p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                aria-label="Toggle navigation menu"
+              >
+                {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -338,6 +354,19 @@ export const Navbar: React.FC<NavbarProps> = ({ currentToolId, onSelectTool }) =
               ))}
             </div>
           ))}
+
+          <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Developed by ShaswatCrafts</span>
+            <a
+              href="https://github.com/shaswatxd/justpdfcraft"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-indigo-600 font-medium hover:underline"
+            >
+              <Github size={14} />
+              <span>GitHub Repo</span>
+            </a>
+          </div>
         </div>
       )}
     </header>

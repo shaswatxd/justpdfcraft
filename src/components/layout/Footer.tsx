@@ -1,5 +1,5 @@
 import React from 'react';
-import { PenLine } from 'lucide-react';
+import { PenLine, Github } from 'lucide-react';
 import { ToolId } from '../../types/pdf';
 import { BrandLogo } from '../common/BrandLogo';
 
@@ -65,8 +65,32 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-6 border-t border-slate-800 text-xs text-slate-500 text-center sm:text-left">
-          &copy; {new Date().getFullYear()} JustPDFCraft. All rights reserved.
+        <div className="pt-6 border-t border-slate-800 text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+          <div className="flex items-center flex-wrap justify-center sm:justify-start gap-2">
+            <span>&copy; {new Date().getFullYear()} JustPDFCraft. All rights reserved.</span>
+            <span className="text-slate-600">·</span>
+            <a
+              href="https://github.com/shaswatxd"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-400 hover:text-white transition-colors"
+            >
+              Developed by <span className="text-slate-300 font-medium hover:underline">ShaswatCrafts</span>
+            </a>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <a
+              href="https://github.com/shaswatxd/justpdfcraft"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="ShaswatCrafts on GitHub"
+              className="flex items-center gap-1.5 text-slate-400 hover:text-white transition-colors"
+            >
+              <Github size={14} />
+              <span>GitHub</span>
+            </a>
+          </div>
         </div>
       </div>
     </footer>

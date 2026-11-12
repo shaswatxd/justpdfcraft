@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-11-04T06:05:56.533Z",
-  "baseUrl": "http://localhost:4173",
+  "timestamp": "2026-11-12T08:07:38.365Z",
+  "baseUrl": "http://localhost:5185",
   "totalTests": 62,
   "passed": 62,
   "failed": 0,
@@ -10,7 +10,7 @@
       "name": "Home Page & Brand Header",
       "category": "Navigation",
       "status": "PASS",
-      "details": "Title: \"JustPDFCraft | The Modern Client-Side PDF Studio\""
+      "details": "Title: \"JustPDFCraft | Fast, Private In-Browser PDF Tools\""
     },
     {
       "id": "asset-favicon",
@@ -178,7 +178,7 @@
       "name": "Route #sign-pdf Loading",
       "category": "Routes",
       "status": "PASS",
-      "details": "Header: \"Sign Document\""
+      "details": "Header: \"Sign PDF\""
     },
     {
       "id": "route-edit-pdf",
@@ -192,7 +192,7 @@
       "name": "Route #watermark-pdf Loading",
       "category": "Routes",
       "status": "PASS",
-      "details": "Header: \"Watermark\""
+      "details": "Header: \"Add Watermark\""
     },
     {
       "id": "route-page-numbers",
@@ -241,7 +241,7 @@
       "name": "Route #redact-pdf Loading",
       "category": "Routes",
       "status": "PASS",
-      "details": "Header: \"Sanitize PDF\""
+      "details": "Header: \"Sanitize Metadata\""
     },
     {
       "id": "tool-merge",
