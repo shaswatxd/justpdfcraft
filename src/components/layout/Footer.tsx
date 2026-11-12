@@ -81,7 +81,7 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
 
           <div className="flex items-center gap-4">
             <a
-              href="https://github.com/shaswatxd/justpdfcraft"
+              href="https://github.com/shaswatxd"
               target="_blank"
               rel="noopener noreferrer"
               title="ShaswatCrafts on GitHub"

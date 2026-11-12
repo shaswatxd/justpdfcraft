@@ -266,7 +266,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentToolId, onSelectTool }) =
           {/* Actions & Links */}
           <div className="flex items-center gap-2">
             <a
-              href="https://github.com/shaswatxd/justpdfcraft"
+              href="https://github.com/shaswatxd"
               target="_blank"
               rel="noopener noreferrer"
               title="ShaswatCrafts on GitHub"
@@ -358,7 +358,7 @@ export const Navbar: React.FC<NavbarProps> = ({ currentToolId, onSelectTool }) =
           <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
             <span>Developed by ShaswatCrafts</span>
             <a
-              href="https://github.com/shaswatxd/justpdfcraft"
+              href="https://github.com/shaswatxd"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-indigo-600 font-medium hover:underline"
