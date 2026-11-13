@@ -330,19 +330,6 @@ export const Navbar: React.FC<NavbarProps> = ({ currentToolId, onSelectTool }) =
               ))}
             </div>
           ))}
-
-          <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-            <span>Developed by ShaswatCrafts</span>
-            <a
-              href="https://github.com/shaswatxd"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-indigo-600 font-medium hover:underline"
-            >
-              <Github size={14} />
-              <span>GitHub Repo</span>
-            </a>
-          </div>
         </div>
       )}
     </header>

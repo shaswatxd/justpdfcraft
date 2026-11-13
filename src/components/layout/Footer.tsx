@@ -69,14 +69,9 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
           <div className="flex items-center flex-wrap justify-center sm:justify-start gap-2">
             <span>&copy; {new Date().getFullYear()} JustPDFCraft. All rights reserved.</span>
             <span className="text-slate-600">·</span>
-            <a
-              href="https://github.com/shaswatxd"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-slate-400 hover:text-white transition-colors"
-            >
-              Developed by <span className="text-slate-300 font-medium hover:underline">ShaswatCrafts</span>
-            </a>
+            <span className="text-slate-400">
+              Developed by <span className="text-slate-300 font-medium">ShaswatCrafts</span>
+            </span>
           </div>
 
           <div className="flex items-center gap-4">
