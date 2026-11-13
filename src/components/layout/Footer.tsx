@@ -70,7 +70,15 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTool }) => {
             <span>&copy; {new Date().getFullYear()} JustPDFCraft. All rights reserved.</span>
             <span className="text-slate-600">·</span>
             <span className="text-slate-400">
-              Developed by <span className="text-slate-300 font-medium">ShaswatCrafts</span>
+              Crafted by{' '}
+              <a
+                href="https://shaswatcrafts.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-slate-300 font-medium hover:underline"
+              >
+                ShaswatCrafts
+              </a>
             </span>
           </div>
 
