@@ -25,7 +25,16 @@ export type ToolId =
   | 'ocr-pdf'
   | 'compare-pdf'
   | 'redact-pdf'
-  | 'handwriting';
+  | 'handwriting'
+  | 'crop-pdf'
+  | 'flatten-pdf'
+  | 'header-footer'
+  | 'grayscale-pdf'
+  | 'nup-pdf'
+  | 'remove-pages'
+  | 'extract-pages'
+  | 'reverse-pages'
+  | 'invert-pdf';
 
 export type ToolCategory =
   | 'organize'
@@ -163,4 +172,54 @@ export interface HtmlToPdfOptions {
 
 export interface RedactOptions {
   redactNotes: string;
+}
+
+export interface CropOptions {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+  unit: 'percent' | 'pt';
+}
+
+export interface FlattenOptions {
+  flattenForms: boolean;
+  rasterizePages: boolean;
+}
+
+export interface HeaderFooterOptions {
+  headerLeft: string;
+  headerCenter: string;
+  headerRight: string;
+  footerLeft: string;
+  footerCenter: string;
+  footerRight: string;
+  fontSize: number;
+  color: string;
+  margin: number;
+}
+
+export interface GrayscaleOptions {
+  contrast: 'normal' | 'high';
+  dpiScale: number;
+}
+
+export interface NupOptions {
+  pagesPerSheet: 2 | 4 | 6 | 9;
+  orientation: 'auto' | 'portrait' | 'landscape';
+  drawBorders: boolean;
+}
+
+export interface RemovePagesOptions {
+  pagesToRemove: string;
+}
+
+export interface ExtractPagesOptions {
+  pagesToExtract: string;
+  separateFiles: boolean;
+}
+
+export interface InvertOptions {
+  mode: 'classic-dark' | 'warm-sepia';
+  dpiScale: number;
 }

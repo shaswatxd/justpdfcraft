@@ -33,7 +33,7 @@ export const Hero: React.FC<HeroProps> = ({ searchQuery, onSearchChange }) => {
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search 25+ PDF tools (e.g. merge, compress, word, sign)..."
+          placeholder="Search 36 PDF tools (e.g. merge, crop, dark mode, grayscale, sign)..."
           className="w-full pl-10 pr-20 py-2.5 bg-white border border-slate-200 rounded-xl shadow-xs text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
         />
         <div className="absolute inset-y-0 right-0 pr-3 flex items-center gap-1.5">

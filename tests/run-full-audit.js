@@ -36,6 +36,15 @@ const ALL_TOOL_IDS = [
   'compare-pdf',
   'handwriting',
   'redact-pdf',
+  'remove-pages',
+  'extract-pages',
+  'reverse-pages',
+  'crop-pdf',
+  'nup-pdf',
+  'grayscale-pdf',
+  'flatten-pdf',
+  'header-footer',
+  'invert-pdf',
 ];
 
 const results = [];
@@ -497,6 +506,33 @@ async function runAudit() {
       record('tool-redact-pdf', 'Metadata Sanitization Workflow', 'Tool Engines', 'PASS', 'Scrubbed tracking and metadata streams');
     } catch (err) {
       record('tool-redact-pdf', 'Metadata Sanitization Workflow', 'Tool Engines', 'FAIL', undefined, err.message);
+    }
+
+    // ----------------------------------------------------
+    // EXTRA TOOLS WORKFLOWS (9 NEW TOOLS)
+    // ----------------------------------------------------
+    const extraCases = [
+      { id: 'remove-pages', file: 'sample-3pages.pdf', btn: 'Remove Pages', name: 'Remove Pages Workflow' },
+      { id: 'extract-pages', file: 'sample-3pages.pdf', btn: 'Extract Pages', name: 'Extract Pages Workflow' },
+      { id: 'reverse-pages', file: 'sample-3pages.pdf', btn: 'Reverse Order', name: 'Reverse Pages Workflow' },
+      { id: 'crop-pdf', file: 'sample-1page.pdf', btn: 'Crop Pages', name: 'Crop PDF Workflow' },
+      { id: 'nup-pdf', file: 'sample-3pages.pdf', btn: 'Create N-Up PDF', name: 'N-Up PDF Workflow' },
+      { id: 'grayscale-pdf', file: 'sample-1page.pdf', btn: 'Convert to Grayscale', name: 'Grayscale PDF Workflow' },
+      { id: 'flatten-pdf', file: 'sample-1page.pdf', btn: 'Flatten Document', name: 'Flatten PDF Workflow' },
+      { id: 'header-footer', file: 'sample-1page.pdf', btn: 'Apply Header & Footer', name: 'Header & Footer Workflow' },
+      { id: 'invert-pdf', file: 'sample-1page.pdf', btn: 'Convert to Dark Mode', name: 'Dark Mode PDF Workflow' },
+    ];
+
+    for (const tc of extraCases) {
+      try {
+        await page.goto(`${BASE_URL}/#${tc.id}`, { waitUntil: 'networkidle' });
+        await uploadFiles(page, path.join(FIXTURES_DIR, tc.file));
+        await clickActionButton(page, tc.btn);
+        await waitForSuccess(page, 20000);
+        record(`tool-${tc.id}`, tc.name, 'Tool Engines', 'PASS', 'Processed cleanly');
+      } catch (err) {
+        record(`tool-${tc.id}`, tc.name, 'Tool Engines', 'FAIL', undefined, err.message);
+      }
     }
 
     // ----------------------------------------------------

@@ -24,7 +24,15 @@ import {
   SignPdfOptions,
   EditPdfOptions,
   HtmlToPdfOptions,
-  RedactOptions
+  RedactOptions,
+  CropOptions,
+  FlattenOptions,
+  HeaderFooterOptions,
+  GrayscaleOptions,
+  NupOptions,
+  RemovePagesOptions,
+  ExtractPagesOptions,
+  InvertOptions,
 } from '../../types/pdf';
 
 interface OptionsSidebarProps {
@@ -55,6 +63,22 @@ interface OptionsSidebarProps {
   setHtmlOptions: React.Dispatch<React.SetStateAction<HtmlToPdfOptions>>;
   redactOptions: RedactOptions;
   setRedactOptions: React.Dispatch<React.SetStateAction<RedactOptions>>;
+  cropOptions: CropOptions;
+  setCropOptions: React.Dispatch<React.SetStateAction<CropOptions>>;
+  flattenOptions: FlattenOptions;
+  setFlattenOptions: React.Dispatch<React.SetStateAction<FlattenOptions>>;
+  headerFooterOptions: HeaderFooterOptions;
+  setHeaderFooterOptions: React.Dispatch<React.SetStateAction<HeaderFooterOptions>>;
+  grayscaleOptions: GrayscaleOptions;
+  setGrayscaleOptions: React.Dispatch<React.SetStateAction<GrayscaleOptions>>;
+  nupOptions: NupOptions;
+  setNupOptions: React.Dispatch<React.SetStateAction<NupOptions>>;
+  removePagesOptions: RemovePagesOptions;
+  setRemovePagesOptions: React.Dispatch<React.SetStateAction<RemovePagesOptions>>;
+  extractPagesOptions: ExtractPagesOptions;
+  setExtractPagesOptions: React.Dispatch<React.SetStateAction<ExtractPagesOptions>>;
+  invertOptions: InvertOptions;
+  setInvertOptions: React.Dispatch<React.SetStateAction<InvertOptions>>;
   onSortFiles?: (order: 'asc' | 'desc') => void;
   onRotateAll?: (direction: 'left' | 'right') => void;
   onExecute: () => void;
@@ -90,6 +114,22 @@ export const OptionsSidebar: React.FC<OptionsSidebarProps> = ({
   setHtmlOptions,
   redactOptions,
   setRedactOptions,
+  cropOptions,
+  setCropOptions,
+  flattenOptions,
+  setFlattenOptions,
+  headerFooterOptions,
+  setHeaderFooterOptions,
+  grayscaleOptions,
+  setGrayscaleOptions,
+  nupOptions,
+  setNupOptions,
+  removePagesOptions,
+  setRemovePagesOptions,
+  extractPagesOptions,
+  setExtractPagesOptions,
+  invertOptions,
+  setInvertOptions,
   onSortFiles,
   onRotateAll,
   onExecute,
@@ -504,6 +544,324 @@ export const OptionsSidebar: React.FC<OptionsSidebarProps> = ({
                 className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"
               />
             </div>
+          </div>
+        )}
+
+        {/* 15. Crop PDF Options */}
+        {tool.id === 'crop-pdf' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-600">Margin Trim</label>
+              <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
+                {(['percent', 'pt'] as const).map(unit => (
+                  <button
+                    key={unit}
+                    type="button"
+                    onClick={() => setCropOptions(prev => ({ ...prev, unit }))}
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${
+                      cropOptions.unit === unit ? 'bg-white text-indigo-600 shadow-2xs' : 'text-slate-500'
+                    }`}
+                  >
+                    {unit === 'percent' ? '%' : 'pt'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {(['top', 'bottom', 'left', 'right'] as const).map(side => (
+                <div key={side}>
+                  <label className="text-xs font-semibold text-slate-600 capitalize block mb-1">
+                    {side} ({cropOptions.unit === 'percent' ? '%' : 'pt'})
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={cropOptions.unit === 'percent' ? 40 : 250}
+                    value={cropOptions[side]}
+                    onChange={e => setCropOptions(prev => ({ ...prev, [side]: Number(e.target.value) || 0 }))}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setCropOptions({ top: 5, right: 5, bottom: 5, left: 5, unit: 'percent' })}
+                className="flex-1 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700"
+              >
+                5% Uniform
+              </button>
+              <button
+                type="button"
+                onClick={() => setCropOptions({ top: 10, right: 10, bottom: 10, left: 10, unit: 'percent' })}
+                className="flex-1 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700"
+              >
+                10% Uniform
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* 16. Flatten PDF Options */}
+        {tool.id === 'flatten-pdf' && (
+          <div className="space-y-3">
+            <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={flattenOptions.flattenForms}
+                onChange={e => setFlattenOptions(prev => ({ ...prev, flattenForms: e.target.checked }))}
+                className="mt-0.5 accent-indigo-600"
+              />
+              <div>
+                <div className="text-xs font-bold text-slate-800">Flatten Form Fields</div>
+                <div className="text-[11px] text-slate-500">Locks text inputs, checkboxes, and dropdowns.</div>
+              </div>
+            </label>
+            <label className="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={flattenOptions.rasterizePages}
+                onChange={e => setFlattenOptions(prev => ({ ...prev, rasterizePages: e.target.checked }))}
+                className="mt-0.5 accent-indigo-600"
+              />
+              <div>
+                <div className="text-xs font-bold text-slate-800">Full Visual Rasterize</div>
+                <div className="text-[11px] text-slate-500">Burns every layer, signature &amp; annotation permanently.</div>
+              </div>
+            </label>
+          </div>
+        )}
+
+        {/* 17. Header & Footer Options */}
+        {tool.id === 'header-footer' && (
+          <div className="space-y-3">
+            <div className="text-[11px] text-slate-500 bg-indigo-50/70 border border-indigo-100 rounded-lg p-2.5">
+              Tokens: <code className="font-mono font-semibold text-indigo-700">{'{page}'}</code>,{' '}
+              <code className="font-mono font-semibold text-indigo-700">{'{total}'}</code>,{' '}
+              <code className="font-mono font-semibold text-indigo-700">{'{date}'}</code>
+            </div>
+            <div className="grid grid-cols-1 gap-2">
+              <input
+                type="text"
+                value={headerFooterOptions.headerLeft}
+                onChange={e => setHeaderFooterOptions(prev => ({ ...prev, headerLeft: e.target.value }))}
+                placeholder="Header Left (optional)"
+                className="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+              <input
+                type="text"
+                value={headerFooterOptions.headerCenter}
+                onChange={e => setHeaderFooterOptions(prev => ({ ...prev, headerCenter: e.target.value }))}
+                placeholder="Header Center (optional)"
+                className="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+              <input
+                type="text"
+                value={headerFooterOptions.headerRight}
+                onChange={e => setHeaderFooterOptions(prev => ({ ...prev, headerRight: e.target.value }))}
+                placeholder="Header Right (e.g. {date})"
+                className="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+              <input
+                type="text"
+                value={headerFooterOptions.footerLeft}
+                onChange={e => setHeaderFooterOptions(prev => ({ ...prev, footerLeft: e.target.value }))}
+                placeholder="Footer Left (e.g. Confidential)"
+                className="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+              <input
+                type="text"
+                value={headerFooterOptions.footerCenter}
+                onChange={e => setHeaderFooterOptions(prev => ({ ...prev, footerCenter: e.target.value }))}
+                placeholder="Footer Center (e.g. Page {page} of {total})"
+                className="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+              <input
+                type="text"
+                value={headerFooterOptions.footerRight}
+                onChange={e => setHeaderFooterOptions(prev => ({ ...prev, footerRight: e.target.value }))}
+                placeholder="Footer Right (optional)"
+                className="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600 block mb-1">Font Size</label>
+                <input
+                  type="number"
+                  min={7}
+                  max={24}
+                  value={headerFooterOptions.fontSize}
+                  onChange={e => setHeaderFooterOptions(prev => ({ ...prev, fontSize: Number(e.target.value) || 10 }))}
+                  className="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-xs"
+                />
+              </div>
+              <div>
+                <label className="text-[11px] font-semibold text-slate-600 block mb-1">Color</label>
+                <input
+                  type="color"
+                  value={headerFooterOptions.color}
+                  onChange={e => setHeaderFooterOptions(prev => ({ ...prev, color: e.target.value }))}
+                  className="w-full h-9 p-1 bg-gray-50 border border-gray-200 rounded-lg cursor-pointer"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 18. Grayscale PDF Options */}
+        {tool.id === 'grayscale-pdf' && (
+          <div className="space-y-3">
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">
+              Tone Profile
+            </label>
+            {(['normal', 'high'] as const).map(c => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setGrayscaleOptions(prev => ({ ...prev, contrast: c }))}
+                className={`w-full p-3 rounded-xl border text-left transition-all ${
+                  grayscaleOptions.contrast === c
+                    ? 'border-indigo-500 bg-indigo-50/70'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <div className="text-xs font-bold text-slate-900">
+                  {c === 'normal' ? 'Standard Grayscale' : 'High-Contrast B&W'}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {c === 'normal' ? 'Smooth shades for photos & documents' : 'Crisp dark text for scanning & print'}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* 19. Dark Mode PDF Options */}
+        {tool.id === 'invert-pdf' && (
+          <div className="space-y-3">
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">
+              Dark Theme
+            </label>
+            {(['classic-dark', 'warm-sepia'] as const).map(mode => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setInvertOptions(prev => ({ ...prev, mode }))}
+                className={`w-full p-3 rounded-xl border text-left transition-all ${
+                  invertOptions.mode === mode
+                    ? 'border-indigo-500 bg-indigo-50/70'
+                    : 'border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                <div className="text-xs font-bold text-slate-900">
+                  {mode === 'classic-dark' ? 'Pure Dark Slate' : 'Warm Night Sepia'}
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {mode === 'classic-dark' ? 'Deep charcoal background with crisp white text' : 'Reduced blue light for late-night reading'}
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* 20. N-Up PDF Options */}
+        {tool.id === 'nup-pdf' && (
+          <div className="space-y-4">
+            <div>
+              <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block mb-2">
+                Pages Per Sheet
+              </label>
+              <div className="grid grid-cols-4 gap-2">
+                {([2, 4, 6, 9] as const).map(n => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setNupOptions(prev => ({ ...prev, pagesPerSheet: n }))}
+                    className={`py-2.5 rounded-xl border text-xs font-bold transition-all ${
+                      nupOptions.pagesPerSheet === n
+                        ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+                        : 'border-slate-200 text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {n}-Up
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1.5">Sheet Orientation</label>
+              <select
+                value={nupOptions.orientation}
+                onChange={e => setNupOptions(prev => ({ ...prev, orientation: e.target.value as any }))}
+                className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium"
+              >
+                <option value="auto">Auto (Best Fit)</option>
+                <option value="portrait">Portrait (A4)</option>
+                <option value="landscape">Landscape (A4)</option>
+              </select>
+            </div>
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={nupOptions.drawBorders}
+                onChange={e => setNupOptions(prev => ({ ...prev, drawBorders: e.target.checked }))}
+                className="accent-indigo-600"
+              />
+              <span>Draw subtle border around each page</span>
+            </label>
+          </div>
+        )}
+
+        {/* 21. Remove Pages Options */}
+        {tool.id === 'remove-pages' && (
+          <div className="space-y-3">
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">
+              Pages to Remove
+            </label>
+            <input
+              type="text"
+              value={removePagesOptions.pagesToRemove}
+              onChange={e => setRemovePagesOptions({ pagesToRemove: e.target.value })}
+              placeholder="e.g. 2, 4-6"
+              className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"
+            />
+            <p className="text-xs text-slate-500">
+              Total pages detected: <strong>{totalPageCount || 1}</strong>. Enter page numbers or ranges to delete.
+            </p>
+          </div>
+        )}
+
+        {/* 22. Extract Pages Options */}
+        {tool.id === 'extract-pages' && (
+          <div className="space-y-3">
+            <label className="text-xs font-bold uppercase tracking-wider text-gray-600 block">
+              Pages to Extract
+            </label>
+            <input
+              type="text"
+              value={extractPagesOptions.pagesToExtract}
+              onChange={e => setExtractPagesOptions(prev => ({ ...prev, pagesToExtract: e.target.value }))}
+              placeholder="e.g. 1, 3-5"
+              className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium"
+            />
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={extractPagesOptions.separateFiles}
+                onChange={e => setExtractPagesOptions(prev => ({ ...prev, separateFiles: e.target.checked }))}
+                className="accent-indigo-600"
+              />
+              <span>Export each extracted page as a separate PDF (ZIP)</span>
+            </label>
+          </div>
+        )}
+
+        {/* 23. Reverse Pages Info */}
+        {tool.id === 'reverse-pages' && (
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+            Reverses page order from <strong>Page {totalPageCount || 1} → Page 1</strong> cleanly without re-encoding text or images.
           </div>
         )}
       </div>

@@ -11,6 +11,7 @@ import { ToolId } from './types/pdf';
 export function App() {
   const [currentToolId, setCurrentToolId] = useState<ToolId | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [chainedFile, setChainedFile] = useState<File | null>(null);
 
   // Sync with URL Hash for seamless linking
   useEffect(() => {
@@ -69,8 +70,17 @@ export function App() {
           <ToolWorkspace
             key={activeTool.id}
             tool={activeTool}
-            onBack={() => handleSelectTool(null)}
+            onBack={() => {
+              setChainedFile(null);
+              handleSelectTool(null);
+            }}
             onSelectTool={handleSelectTool}
+            initialFile={chainedFile}
+            onClearInitialFile={() => setChainedFile(null)}
+            onContinueWithFile={(file, nextToolId) => {
+              setChainedFile(file);
+              handleSelectTool(nextToolId);
+            }}
           />
         ) : (
           <div className="space-y-3 pb-12">

@@ -31,6 +31,7 @@ import {
 import { ToolId } from '../../types/pdf';
 import { TOOLS, CATEGORIES } from '../../config/tools';
 import { BrandLogo } from '../common/BrandLogo';
+import { ToolIcon } from '../common/ToolIcon';
 
 interface NavbarProps {
   currentToolId: ToolId | null;
@@ -64,34 +65,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentToolId, onSelectTool }) =
     document.body.scrollTop = 0;
   };
 
-  const getToolIcon = (name: string, size = 16, color = '#4f46e5') => {
-    const props = { size, style: { color }, className: 'shrink-0' };
-    switch (name) {
-      case 'Layers': return <Layers {...props} />;
-      case 'Scissors': return <Scissors {...props} />;
-      case 'FileArchive': return <FileArchive {...props} />;
-      case 'RotateCw': return <RotateCw {...props} />;
-      case 'LayoutGrid': return <LayoutGrid {...props} />;
-      case 'Stamp': return <Stamp {...props} />;
-      case 'Hash': return <Hash {...props} />;
-      case 'Lock': return <Lock {...props} />;
-      case 'Unlock': return <Unlock {...props} />;
-      case 'ImagePlus': return <ImagePlus {...props} />;
-      case 'FileImage': return <FileImage {...props} />;
-      case 'FileText': return <FileText {...props} />;
-      case 'Presentation': return <Presentation {...props} />;
-      case 'FileSpreadsheet': return <FileSpreadsheet {...props} />;
-      case 'FileCode': return <FileCode {...props} />;
-      case 'PenTool': return <PenTool {...props} />;
-      case 'Wrench': return <Wrench {...props} />;
-      case 'Shield': return <Shield {...props} />;
-      case 'Camera': return <Camera {...props} />;
-      case 'FileSearch': return <FileSearch {...props} />;
-      case 'GitCompare': return <GitCompare {...props} />;
-      case 'EyeOff': return <EyeOff {...props} />;
-      default: return <Layers {...props} />;
-    }
-  };
+  const getToolIcon = (name: string, size = 16, color = '#4f46e5') => (
+    <ToolIcon name={name} size={size} color={color} className="shrink-0" />
+  );
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 transition-all">

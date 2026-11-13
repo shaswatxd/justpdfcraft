@@ -50,6 +50,70 @@ export const TOOLS: ToolDefinition[] = [
     actionText: 'Apply Rotation',
     color: '#4f46e5'
   },
+  {
+    id: 'remove-pages',
+    title: 'Remove Pages',
+    shortTitle: 'Delete Pages',
+    description: 'Delete unwanted pages from any PDF by page numbers or ranges instantly.',
+    category: 'organize',
+    iconName: 'Trash2',
+    badge: 'New',
+    accept: '.pdf,application/pdf',
+    multiple: false,
+    actionText: 'Remove Pages',
+    color: '#e11d48'
+  },
+  {
+    id: 'extract-pages',
+    title: 'Extract Pages',
+    shortTitle: 'Extract',
+    description: 'Pull specific pages into a new PDF document or export each as a separate file.',
+    category: 'organize',
+    iconName: 'FileOutput',
+    badge: 'New',
+    accept: '.pdf,application/pdf',
+    multiple: false,
+    actionText: 'Extract Pages',
+    color: '#4f46e5'
+  },
+  {
+    id: 'reverse-pages',
+    title: 'Reverse Pages',
+    shortTitle: 'Reverse',
+    description: 'Reverse the page order of a PDF document in one click for duplex printouts.',
+    category: 'organize',
+    iconName: 'ArrowUpDown',
+    accept: '.pdf,application/pdf',
+    multiple: false,
+    actionText: 'Reverse Order',
+    color: '#4f46e5'
+  },
+  {
+    id: 'crop-pdf',
+    title: 'Crop PDF',
+    shortTitle: 'Crop',
+    description: 'Trim excessive white margins or crop PDF pages uniformly by percentage or points.',
+    category: 'organize',
+    iconName: 'Crop',
+    badge: 'New',
+    accept: '.pdf,application/pdf',
+    multiple: false,
+    actionText: 'Crop Pages',
+    color: '#4f46e5'
+  },
+  {
+    id: 'nup-pdf',
+    title: 'N-Up Multiple Pages',
+    shortTitle: 'N-Up',
+    description: 'Combine 2, 4, 6, or 9 PDF pages onto a single sheet for handouts and printing.',
+    category: 'organize',
+    iconName: 'Grid',
+    badge: 'New',
+    accept: '.pdf,application/pdf',
+    multiple: false,
+    actionText: 'Create N-Up PDF',
+    color: '#4f46e5'
+  },
 
   // --- 2. OPTIMIZE ---
   {
@@ -87,6 +151,32 @@ export const TOOLS: ToolDefinition[] = [
     accept: '.pdf,application/pdf',
     multiple: false,
     actionText: 'Extract Text Content',
+    color: '#059669'
+  },
+  {
+    id: 'grayscale-pdf',
+    title: 'Grayscale PDF',
+    shortTitle: 'B&W PDF',
+    description: 'Convert color PDF documents into crisp black & white / grayscale for clean printing.',
+    category: 'optimize',
+    iconName: 'Contrast',
+    badge: 'New',
+    accept: '.pdf,application/pdf',
+    multiple: false,
+    actionText: 'Convert to Grayscale',
+    color: '#059669'
+  },
+  {
+    id: 'flatten-pdf',
+    title: 'Flatten PDF',
+    shortTitle: 'Flatten',
+    description: 'Lock interactive form fields, signatures, and annotations into static non-editable pages.',
+    category: 'optimize',
+    iconName: 'Minimize2',
+    badge: 'New',
+    accept: '.pdf,application/pdf',
+    multiple: false,
+    actionText: 'Flatten Document',
     color: '#059669'
   },
 
@@ -339,6 +429,32 @@ export const TOOLS: ToolDefinition[] = [
     multiple: false,
     actionText: 'Sanitize Document',
     color: '#475569'
+  },
+  {
+    id: 'header-footer',
+    title: 'Header & Footer',
+    shortTitle: 'Header/Footer',
+    description: 'Add custom left, center, and right headers & footers with dynamic page numbers and dates.',
+    category: 'edit-security',
+    iconName: 'AlignJustify',
+    badge: 'New',
+    accept: '.pdf,application/pdf',
+    multiple: false,
+    actionText: 'Apply Header & Footer',
+    color: '#4f46e5'
+  },
+  {
+    id: 'invert-pdf',
+    title: 'Dark Mode PDF',
+    shortTitle: 'Invert Colors',
+    description: 'Invert PDF colors to dark or warm sepia backgrounds for comfortable night reading.',
+    category: 'edit-security',
+    iconName: 'Moon',
+    badge: 'New',
+    accept: '.pdf,application/pdf',
+    multiple: false,
+    actionText: 'Convert to Dark Mode',
+    color: '#334155'
   }
 ];
 

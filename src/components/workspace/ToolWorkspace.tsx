@@ -18,6 +18,14 @@ import {
   EditPdfOptions,
   HtmlToPdfOptions,
   RedactOptions,
+  CropOptions,
+  FlattenOptions,
+  HeaderFooterOptions,
+  GrayscaleOptions,
+  NupOptions,
+  RemovePagesOptions,
+  ExtractPagesOptions,
+  InvertOptions,
   ToolId 
 } from '../../types/pdf';
 import { FileDropzone } from './FileDropzone';
@@ -58,6 +66,17 @@ import {
   comparePdf, 
   redactPdf 
 } from '../../engines/advanced';
+import {
+  cropPdf,
+  flattenPdf,
+  addHeaderFooter,
+  convertToGrayscale,
+  invertPdfColors,
+  nupPdf,
+  removePagesPdf,
+  extractPagesPdf,
+  reversePagesPdf,
+} from '../../engines/extraTools';
 
 // Utils
 import { renderPdfThumbnail, getPdfPageCount, renderAllPagesThumbnails } from '../../utils/pdfRenderer';
@@ -66,9 +85,19 @@ interface ToolWorkspaceProps {
   tool: ToolDefinition;
   onBack: () => void;
   onSelectTool: (id: ToolId) => void;
+  initialFile?: File | null;
+  onClearInitialFile?: () => void;
+  onContinueWithFile?: (file: File, nextToolId: ToolId) => void;
 }
 
-export const ToolWorkspace: React.FC<ToolWorkspaceProps> = ({ tool, onBack, onSelectTool }) => {
+export const ToolWorkspace: React.FC<ToolWorkspaceProps> = ({
+  tool,
+  onBack,
+  onSelectTool,
+  initialFile,
+  onClearInitialFile,
+  onContinueWithFile,
+}) => {
   const [stage, setStage] = useState<WorkspaceStage>('select');
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [pages, setPages] = useState<{
@@ -148,6 +177,56 @@ export const ToolWorkspace: React.FC<ToolWorkspaceProps> = ({ tool, onBack, onSe
   const [redactOptions, setRedactOptions] = useState<RedactOptions>({
     redactNotes: 'Confidential Information Redacted',
   });
+  const [cropOptions, setCropOptions] = useState<CropOptions>({
+    top: 5,
+    right: 5,
+    bottom: 5,
+    left: 5,
+    unit: 'percent',
+  });
+  const [flattenOptions, setFlattenOptions] = useState<FlattenOptions>({
+    flattenForms: true,
+    rasterizePages: false,
+  });
+  const [headerFooterOptions, setHeaderFooterOptions] = useState<HeaderFooterOptions>({
+    headerLeft: '',
+    headerCenter: '',
+    headerRight: '{date}',
+    footerLeft: '',
+    footerCenter: 'Page {page} of {total}',
+    footerRight: '',
+    fontSize: 10,
+    color: '#334155',
+    margin: 24,
+  });
+  const [grayscaleOptions, setGrayscaleOptions] = useState<GrayscaleOptions>({
+    contrast: 'normal',
+    dpiScale: 1.5,
+  });
+  const [nupOptions, setNupOptions] = useState<NupOptions>({
+    pagesPerSheet: 4,
+    orientation: 'auto',
+    drawBorders: true,
+  });
+  const [removePagesOptions, setRemovePagesOptions] = useState<RemovePagesOptions>({
+    pagesToRemove: '1',
+  });
+  const [extractPagesOptions, setExtractPagesOptions] = useState<ExtractPagesOptions>({
+    pagesToExtract: '1',
+    separateFiles: false,
+  });
+  const [invertOptions, setInvertOptions] = useState<InvertOptions>({
+    mode: 'classic-dark',
+    dpiScale: 1.5,
+  });
+
+  // Auto-load chained file passed from ResultScreen
+  React.useEffect(() => {
+    if (initialFile) {
+      handleFilesSelected([initialFile]);
+      onClearInitialFile?.();
+    }
+  }, [initialFile]);
 
   // Handle file addition
   const handleFilesSelected = async (newRawFiles: File[]) => {
@@ -275,6 +354,8 @@ export const ToolWorkspace: React.FC<ToolWorkspaceProps> = ({ tool, onBack, onSe
     if (tool.id === 'split-pdf' && splitOptions.mode === 'range' && !splitOptions.ranges.trim()) return false;
     if (tool.id === 'protect-pdf' && !protectOptions.password) return false;
     if (tool.id === 'organize-pdf' && pages.length === 0) return false;
+    if (tool.id === 'remove-pages' && !removePagesOptions.pagesToRemove.trim()) return false;
+    if (tool.id === 'extract-pages' && !extractPagesOptions.pagesToExtract.trim()) return false;
     return true;
   })();
 
@@ -375,6 +456,35 @@ export const ToolWorkspace: React.FC<ToolWorkspaceProps> = ({ tool, onBack, onSe
           break;
         case 'redact-pdf':
           res = await redactPdf(files[0], redactOptions, updateProgress);
+          break;
+
+        // Extra Tools
+        case 'crop-pdf':
+          res = await cropPdf(files[0], cropOptions, updateProgress);
+          break;
+        case 'flatten-pdf':
+          res = await flattenPdf(files[0], flattenOptions, updateProgress);
+          break;
+        case 'header-footer':
+          res = await addHeaderFooter(files[0], headerFooterOptions, updateProgress);
+          break;
+        case 'grayscale-pdf':
+          res = await convertToGrayscale(files[0], grayscaleOptions, updateProgress);
+          break;
+        case 'invert-pdf':
+          res = await invertPdfColors(files[0], invertOptions, updateProgress);
+          break;
+        case 'nup-pdf':
+          res = await nupPdf(files[0], nupOptions, updateProgress);
+          break;
+        case 'remove-pages':
+          res = await removePagesPdf(files[0], removePagesOptions, updateProgress);
+          break;
+        case 'extract-pages':
+          res = await extractPagesPdf(files[0], extractPagesOptions, updateProgress);
+          break;
+        case 'reverse-pages':
+          res = await reversePagesPdf(files[0], updateProgress);
           break;
 
         default:
@@ -478,6 +588,22 @@ export const ToolWorkspace: React.FC<ToolWorkspaceProps> = ({ tool, onBack, onSe
               setHtmlOptions={setHtmlOptions}
               redactOptions={redactOptions}
               setRedactOptions={setRedactOptions}
+              cropOptions={cropOptions}
+              setCropOptions={setCropOptions}
+              flattenOptions={flattenOptions}
+              setFlattenOptions={setFlattenOptions}
+              headerFooterOptions={headerFooterOptions}
+              setHeaderFooterOptions={setHeaderFooterOptions}
+              grayscaleOptions={grayscaleOptions}
+              setGrayscaleOptions={setGrayscaleOptions}
+              nupOptions={nupOptions}
+              setNupOptions={setNupOptions}
+              removePagesOptions={removePagesOptions}
+              setRemovePagesOptions={setRemovePagesOptions}
+              extractPagesOptions={extractPagesOptions}
+              setExtractPagesOptions={setExtractPagesOptions}
+              invertOptions={invertOptions}
+              setInvertOptions={setInvertOptions}
               onSortFiles={handleSortFiles}
               onRotateAll={handleRotateAll}
               onExecute={handleExecute}
@@ -497,6 +623,7 @@ export const ToolWorkspace: React.FC<ToolWorkspaceProps> = ({ tool, onBack, onSe
           onReset={handleReset}
           onBackToHome={onBack}
           onSelectTool={onSelectTool}
+          onContinueWithFile={onContinueWithFile}
         />
       )}
     </div>

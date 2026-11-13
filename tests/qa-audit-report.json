@@ -1,8 +1,8 @@
 {
-  "timestamp": "2026-11-12T08:07:38.365Z",
+  "timestamp": "2026-11-13T02:01:16.868Z",
   "baseUrl": "http://localhost:5185",
-  "totalTests": 62,
-  "passed": 62,
+  "totalTests": 80,
+  "passed": 80,
   "failed": 0,
   "results": [
     {
@@ -38,21 +38,21 @@
       "name": "Clear Search Input",
       "category": "Search & Filter",
       "status": "PASS",
-      "details": "Restored to 27 cards"
+      "details": "Restored to 36 cards"
     },
     {
       "id": "category-filter",
       "name": "Category Filter Pills",
       "category": "Search & Filter",
       "status": "PASS",
-      "details": "Organize filter shows 4 tools"
+      "details": "Organize filter shows 9 tools"
     },
     {
       "id": "mega-menu",
       "name": "All Tools Mega Menu Dropdown",
       "category": "Navigation",
       "status": "PASS",
-      "details": "27 items listed"
+      "details": "36 items listed"
     },
     {
       "id": "route-merge-pdf",
@@ -244,6 +244,69 @@
       "details": "Header: \"Sanitize Metadata\""
     },
     {
+      "id": "route-remove-pages",
+      "name": "Route #remove-pages Loading",
+      "category": "Routes",
+      "status": "PASS",
+      "details": "Header: \"Remove Pages\""
+    },
+    {
+      "id": "route-extract-pages",
+      "name": "Route #extract-pages Loading",
+      "category": "Routes",
+      "status": "PASS",
+      "details": "Header: \"Extract Pages\""
+    },
+    {
+      "id": "route-reverse-pages",
+      "name": "Route #reverse-pages Loading",
+      "category": "Routes",
+      "status": "PASS",
+      "details": "Header: \"Reverse Pages\""
+    },
+    {
+      "id": "route-crop-pdf",
+      "name": "Route #crop-pdf Loading",
+      "category": "Routes",
+      "status": "PASS",
+      "details": "Header: \"Crop PDF\""
+    },
+    {
+      "id": "route-nup-pdf",
+      "name": "Route #nup-pdf Loading",
+      "category": "Routes",
+      "status": "PASS",
+      "details": "Header: \"N-Up Multiple Pages\""
+    },
+    {
+      "id": "route-grayscale-pdf",
+      "name": "Route #grayscale-pdf Loading",
+      "category": "Routes",
+      "status": "PASS",
+      "details": "Header: \"Grayscale PDF\""
+    },
+    {
+      "id": "route-flatten-pdf",
+      "name": "Route #flatten-pdf Loading",
+      "category": "Routes",
+      "status": "PASS",
+      "details": "Header: \"Flatten PDF\""
+    },
+    {
+      "id": "route-header-footer",
+      "name": "Route #header-footer Loading",
+      "category": "Routes",
+      "status": "PASS",
+      "details": "Header: \"Header & Footer\""
+    },
+    {
+      "id": "route-invert-pdf",
+      "name": "Route #invert-pdf Loading",
+      "category": "Routes",
+      "status": "PASS",
+      "details": "Header: \"Dark Mode PDF\""
+    },
+    {
       "id": "tool-merge",
       "name": "Merge PDF Workflow",
       "category": "Tool Engines",
@@ -405,6 +468,69 @@
       "details": "Scrubbed tracking and metadata streams"
     },
     {
+      "id": "tool-remove-pages",
+      "name": "Remove Pages Workflow",
+      "category": "Tool Engines",
+      "status": "PASS",
+      "details": "Processed cleanly"
+    },
+    {
+      "id": "tool-extract-pages",
+      "name": "Extract Pages Workflow",
+      "category": "Tool Engines",
+      "status": "PASS",
+      "details": "Processed cleanly"
+    },
+    {
+      "id": "tool-reverse-pages",
+      "name": "Reverse Pages Workflow",
+      "category": "Tool Engines",
+      "status": "PASS",
+      "details": "Processed cleanly"
+    },
+    {
+      "id": "tool-crop-pdf",
+      "name": "Crop PDF Workflow",
+      "category": "Tool Engines",
+      "status": "PASS",
+      "details": "Processed cleanly"
+    },
+    {
+      "id": "tool-nup-pdf",
+      "name": "N-Up PDF Workflow",
+      "category": "Tool Engines",
+      "status": "PASS",
+      "details": "Processed cleanly"
+    },
+    {
+      "id": "tool-grayscale-pdf",
+      "name": "Grayscale PDF Workflow",
+      "category": "Tool Engines",
+      "status": "PASS",
+      "details": "Processed cleanly"
+    },
+    {
+      "id": "tool-flatten-pdf",
+      "name": "Flatten PDF Workflow",
+      "category": "Tool Engines",
+      "status": "PASS",
+      "details": "Processed cleanly"
+    },
+    {
+      "id": "tool-header-footer",
+      "name": "Header & Footer Workflow",
+      "category": "Tool Engines",
+      "status": "PASS",
+      "details": "Processed cleanly"
+    },
+    {
+      "id": "tool-invert-pdf",
+      "name": "Dark Mode PDF Workflow",
+      "category": "Tool Engines",
+      "status": "PASS",
+      "details": "Processed cleanly"
+    },
+    {
       "id": "tool-sign-pdf",
       "name": "Digital Signature Pad Workflow",
       "category": "Tool Engines",
@@ -430,7 +556,7 @@
       "name": "Tablet Viewport (768x1024)",
       "category": "Responsive",
       "status": "PASS",
-      "details": "Grid rendered cleanly with 27 cards"
+      "details": "Grid rendered cleanly with 36 cards"
     },
     {
       "id": "a11y-basics",

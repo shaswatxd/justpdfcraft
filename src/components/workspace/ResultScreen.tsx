@@ -5,9 +5,12 @@ import {
   RotateCcw, 
   ArrowLeft, 
   FileCheck,
-  TrendingDown
+  TrendingDown,
+  ArrowRight
 } from 'lucide-react';
 import { ProcessResult, ToolDefinition, ToolId } from '../../types/pdf';
+import { TOOLS } from '../../config/tools';
+import { ToolIcon } from '../common/ToolIcon';
 
 interface ResultScreenProps {
   tool: ToolDefinition;
@@ -15,13 +18,24 @@ interface ResultScreenProps {
   onReset: () => void;
   onBackToHome: () => void;
   onSelectTool: (id: ToolId) => void;
+  onContinueWithFile?: (file: File, nextToolId: ToolId) => void;
 }
+
+const NEXT_STEP_IDS: ToolId[] = [
+  'compress-pdf',
+  'protect-pdf',
+  'watermark-pdf',
+  'sign-pdf',
+  'page-numbers',
+  'flatten-pdf',
+];
 
 export const ResultScreen: React.FC<ResultScreenProps> = ({
   tool,
   result,
   onReset,
   onBackToHome,
+  onContinueWithFile,
 }) => {
   const formatBytes = (bytes?: number) => {
     if (!bytes) return '';
@@ -110,6 +124,40 @@ export const ResultScreen: React.FC<ResultScreenProps> = ({
           <span>Back to all tools</span>
         </button>
       </div>
+
+      {/* Continue Workflow Chaining (for PDF outputs) */}
+      {onContinueWithFile && !result.isZip && result.fileName.toLowerCase().endsWith('.pdf') && (
+        <div className="mt-8 pt-6 border-t border-slate-200/80 text-left">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 text-center mb-3">
+            Continue with this PDF
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {NEXT_STEP_IDS.filter(id => id !== tool.id)
+              .slice(0, 6)
+              .map(nextId => {
+                const nextTool = TOOLS.find(t => t.id === nextId);
+                if (!nextTool) return null;
+                return (
+                  <button
+                    key={nextId}
+                    type="button"
+                    onClick={() => {
+                      const file = new File([result.blob], result.fileName, { type: 'application/pdf' });
+                      onContinueWithFile(file, nextId);
+                    }}
+                    className="flex items-center justify-between gap-2 p-2.5 bg-white border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 rounded-xl text-xs font-medium text-slate-700 transition-all group"
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <ToolIcon name={nextTool.iconName} size={14} color={nextTool.color} />
+                      <span className="truncate">{nextTool.shortTitle}</span>
+                    </span>
+                    <ArrowRight size={12} className="text-slate-300 group-hover:text-indigo-500 shrink-0" />
+                  </button>
+                );
+              })}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
