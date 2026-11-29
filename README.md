@@ -23,7 +23,8 @@ Live: <https://justpdfcraft.xyz>
 - Visual editor, page organizer, side-by-side compare, live preview
 - Batch processing, ZIP download, rename, share, "continue with" chaining
 - Mobile layout, installable, works offline
-- No third-party requests: fonts, pdf.js assets and OCR models are self-hosted
+- Fonts, pdf.js assets and OCR models are self-hosted. The live site also carries the Cloudflare
+  Web Analytics script, which Cloudflare injects (it is not part of this repository)
 
 ## Known limits
 
