@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
-import { CommandPalette } from './components/layout/CommandPalette';
+import { SearchDialog } from './components/layout/SearchDialog';
 import { ErrorBoundary, ToastProvider } from './components/ui';
 import { Home } from './pages/Home';
 import { Privacy } from './pages/Privacy';
@@ -27,8 +27,8 @@ function NotFound() {
 
 export default function App() {
   const route = useRoute();
-  const [searching, setSearching] = useState(false);
   const tool = toolById(route);
+  const [searching, setSearching] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -38,17 +38,6 @@ export default function App() {
     document.querySelector('link[rel="canonical"]')?.setAttribute('href', SITE + meta.path);
     if (tool) actions.visit(tool.id);
   }, [route]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setSearching((s) => !s);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
 
   return (
     <ToastProvider>
@@ -62,7 +51,7 @@ export default function App() {
           </ErrorBoundary>
         </main>
         <Footer />
-        {searching && <CommandPalette onClose={() => setSearching(false)} />}
+        {searching && <SearchDialog onClose={() => setSearching(false)} />}
       </div>
     </ToastProvider>
   );

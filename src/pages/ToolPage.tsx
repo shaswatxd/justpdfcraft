@@ -184,14 +184,6 @@ export default function ToolPage({ tool }: { tool: Tool }) {
     setProgress(null);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !result) void run();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  });
-
   const category = categoryOf(tool.category);
   const related = TOOLS.filter((t) => t.category === tool.category && t.id !== tool.id).slice(0, 4);
   const starred = favorites.includes(tool.id);
@@ -350,7 +342,6 @@ export default function ToolPage({ tool }: { tool: Tool }) {
               <button className="btn-primary w-full py-3.5 text-base" onClick={run} disabled={!!invalid} data-testid="run">
                 {tool.action}
               </button>
-              <p className="mt-1.5 hidden text-center text-[11px] text-faint lg:block">Ctrl + Enter</p>
             </div>
           </aside>
           <div className="h-20 lg:hidden" />

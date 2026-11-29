@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Github, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { ChevronDown, Github, Menu, Search, X } from 'lucide-react';
 import { CATEGORIES, TOOLS, categoryOf } from '../../tools/registry';
 import type { CategoryId } from '../../lib/types';
-import { actions, useStore } from '../../lib/store';
 import { Logo } from '../ui';
 
 export const REPO_URL = 'https://github.com/shaswatxd';
@@ -42,7 +41,6 @@ function MenuColumns({ categories, route }: { categories: CategoryId[]; route: s
 }
 
 export function Header({ route, onSearch }: { route: string; onSearch: () => void }) {
-  const { theme } = useStore();
   const [open, setOpen] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const ref = useRef<HTMLElement>(null);
@@ -95,18 +93,9 @@ export function Header({ route, onSearch }: { route: string; onSearch: () => voi
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1.5">
-          <button
-            onClick={onSearch}
-            className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 text-sm text-faint hover:text-fg"
-            aria-label="Search tools"
-          >
-            <Search size={15} />
-            <span className="hidden sm:inline">Search tools</span>
-            <kbd className="hidden rounded-lg border border-line bg-surface px-1.5 font-sans text-[11px] sm:inline">Ctrl K</kbd>
-          </button>
-          <button className="icon-btn" onClick={actions.toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
-            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        <div className="ml-auto flex items-center gap-2">
+          <button className="icon-btn" onClick={onSearch} aria-label="Search tools">
+            <Search size={18} />
           </button>
           <a className="icon-btn hidden sm:inline-flex" href={REPO_URL} target="_blank" rel="noopener noreferrer" aria-label="ShaswatCrafts on GitHub">
             <Github size={18} />

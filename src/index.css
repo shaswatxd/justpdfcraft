@@ -23,26 +23,6 @@
     --shadow: 20 33 61;
     color-scheme: light;
   }
-  .dark {
-    --bg: 14 18 28;
-    --surface: 24 30 44;
-    --surface-2: 33 40 57;
-    --line: 52 61 83;
-    --fg: 232 236 246;
-    --muted: 178 187 209;
-    --faint: 138 148 174;
-    --brand: 76 96 224;
-    --brand-strong: 96 116 240;
-    --brand-soft: 36 45 92;
-    --brand-text: 160 175 255;
-    --marker: 255 214 64;
-    --marker-ink: 20 33 61;
-    --success: 72 205 160;
-    --danger: 255 128 110;
-    --fold: 74 85 112;
-    --shadow: 0 0 0;
-    color-scheme: dark;
-  }
   html {
     -webkit-text-size-adjust: 100%;
   }
@@ -110,9 +90,6 @@
   .group:hover .mark-hover,
   .group:focus-within .mark-hover {
     background-size: 100% 100%;
-  }
-  .dark .mark-hover {
-    background-image: linear-gradient(transparent 88%, rgb(var(--marker)) 88%);
   }
 }
 

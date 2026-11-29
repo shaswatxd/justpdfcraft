@@ -14,7 +14,7 @@ objects: sheets of paper, folders, a ballpoint and a highlighter.
 | Marker | `#FFE14D` | drag target, hover highlight, "New" |
 
 Each tool category has a folder colour, used only on its tab and its page icons.
-Dark theme values live in `src/index.css`.
+The site has a single light theme.
 
 ## Type
 

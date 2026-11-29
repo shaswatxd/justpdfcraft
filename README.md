@@ -19,10 +19,10 @@ Live: <https://justpdfcraft.xyz>
 ## Features
 
 - Universal drop: drop any file on the home page and pick from matching tools
-- Command palette (`Ctrl/Cmd + K`), favourites, recent tools
+- Tool search, favourites, recent tools
 - Visual editor, page organizer, side-by-side compare, live preview
 - Batch processing, ZIP download, rename, share, "continue with" chaining
-- Light and dark themes, mobile layout, installable, works offline
+- Mobile layout, installable, works offline
 - No third-party requests: fonts, pdf.js assets and OCR models are self-hosted
 
 ## Known limits

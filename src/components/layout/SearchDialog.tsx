@@ -4,7 +4,7 @@ import { searchTools } from '../../tools/registry';
 import { navigate } from '../../lib/router';
 import { ToolTile } from '../ui';
 
-export function CommandPalette({ onClose }: { onClose: () => void }) {
+export function SearchDialog({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const results = searchTools(query);

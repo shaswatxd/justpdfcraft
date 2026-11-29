@@ -30,13 +30,6 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
       }
     </script>
-    <script>
-      // Apply the saved theme before first paint to avoid a flash.
-      try {
-        var saved = JSON.parse(localStorage.getItem('jpc:v2') || '{}').theme;
-        if (saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.classList.add('dark');
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -426,13 +426,17 @@ try {
       await page.getByRole('dialog').getByRole('button', { name: 'Compress PDF' }).click();
       await page.getByTestId('run').waitFor();
       await page.getByText('2 pages').waitFor();
-      await page.keyboard.press('Control+k');
-      await page.getByRole('dialog').getByLabel('Search tools').fill('redact');
-      await page.keyboard.press('Enter');
+      await page.goto(BASE);
+      await page.getByRole('searchbox').fill('redact');
+      await page.getByRole('searchbox').press('Enter');
       await page.waitForURL(/\/redact-pdf$/);
-      record('home drop and command palette');
+      await page.getByRole('banner').getByRole('button', { name: 'Search tools' }).click();
+      await page.getByRole('dialog').getByLabel('Search tools').fill('merge');
+      await page.getByRole('dialog').getByLabel('Search tools').press('Enter');
+      await page.waitForURL(/\/merge-pdf$/);
+      record('home drop and search');
     } catch (e) {
-      record('home drop and command palette', e.message.split('\n')[0]);
+      record('home drop and search', e.message.split('\n')[0]);
     }
 
     // Every tool has its own crawlable page; old hash links and in-app navigation still work.

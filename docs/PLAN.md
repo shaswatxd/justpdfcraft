@@ -24,9 +24,9 @@ leave the device, and the whole thing works offline.
 - **All runtime assets self-hosted** (pdf.js worker, cmaps, OCR core and language data, fonts).
 
 ## Design
-- Light and dark themes from CSS variables.
+- A single light theme from CSS variables.
 - Home: universal dropzone (drop any file, get matching tools), search, favourites, recents.
-- Command palette (Ctrl/Cmd + K), toasts, keyboard and touch support.
+- Toasts, keyboard and touch support.
 - Tool page: dropzone, workspace with sticky options, result with preview and "continue with".
 
 ## Phases
