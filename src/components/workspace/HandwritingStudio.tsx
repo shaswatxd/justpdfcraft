@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  ArrowLeft,
   Download,
   PenTool,
   RotateCcw,
@@ -17,7 +16,15 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { PDFDocument } from 'pdf-lib';
-import { parseDocx } from '../../utils/docxParser';
+import { parseDocx } from '../../lib/docx';
+import '@fontsource/caveat/400.css';
+import '@fontsource/homemade-apple';
+import '@fontsource/shadows-into-light';
+import '@fontsource/patrick-hand';
+import '@fontsource/architects-daughter';
+import '@fontsource/gochi-hand';
+import '@fontsource/reenie-beanie';
+import '@fontsource/delius';
 
 interface FontOption {
   id: string;
@@ -79,11 +86,7 @@ Procedure:
 4. Connect the output pin to the LED indicator.
 5. Record and verify the output logic states against theoretical truth tables.`;
 
-interface HandwritingStudioProps {
-  onBack: () => void;
-}
-
-export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) => {
+export default function HandwritingStudio() {
   // Core text and input settings
   const [text, setText] = useState<string>(SAMPLE_TEXT);
   const docInputRef = useRef<HTMLInputElement>(null);
@@ -109,13 +112,6 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const renderTimerRef = useRef<any>(null);
-
-  // Always scroll to top when opening Handwriting Studio
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-  }, []);
 
   const showNotification = (message: string, type: 'success' | 'error' = 'success') => {
     setNotification({ type, message });
@@ -545,53 +541,26 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
   const charCount = text.length;
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      {/* Top Bar / Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-200">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onBack}
-            className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-200/60 rounded-xl transition-all"
-            title="Back to All Tools"
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 shadow-xs">
-            <PenTool size={20} />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">Handwriting & Assignment Studio</h1>
-              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
-                Studio
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
-              Transform typed text or Word docs into authentic handwritten notebook assignments
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
+    <div className="container-page pb-6">
+      <div className="mb-4 flex justify-end gap-2">
           <button
             type="button"
             onClick={handleInsertSample}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl border border-line text-fg hover:bg-surface-2 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
           >
-            <FileText size={14} className="text-amber-600" />
+            <FileText size={14} className="text-brand-text" />
             <span>Load Sample</span>
           </button>
 
           <button
             type="button"
             onClick={handleReset}
-            className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 hover:text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl border border-line text-muted hover:text-rose-600 hover:bg-rose-500/10 text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
             title="Clear all text"
           >
             <RotateCcw size={14} />
             <span>Clear</span>
           </button>
-        </div>
       </div>
 
       {/* Toast Notification */}
@@ -599,8 +568,8 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
         <div
           className={`mb-4 p-3.5 rounded-xl border text-xs font-semibold flex items-center gap-2 shadow-sm animate-in fade-in ${
             notification.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-              : 'bg-rose-50 text-rose-800 border-rose-300'
+              ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30'
+              : 'bg-rose-500/10 text-rose-600 border-rose-500/30'
           }`}
         >
           {notification.type === 'success' ? <CheckCircle2 size={16} /> : <RotateCcw size={16} />}
@@ -613,10 +582,10 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
         {/* Left Column: Controls & Text Input */}
         <div className="lg:col-span-6 flex flex-col gap-5">
           {/* Input Card */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex flex-col gap-3">
+          <div className="bg-surface rounded-2xl border border-line shadow-xs p-4 sm:p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                <FileText size={16} className="text-amber-500" />
+              <label className="text-xs font-bold text-fg flex items-center gap-2">
+                <FileText size={16} className="text-brand-text" />
                 Assignment Content / Notes
               </label>
               <div className="flex items-center gap-2">
@@ -633,7 +602,7 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
                 <button
                   type="button"
                   onClick={() => docInputRef.current?.click()}
-                  className="text-xs text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1.5 font-semibold cursor-pointer"
+                  className="text-xs text-brand-text hover:text-brand-text bg-brand/10 hover:bg-brand/20 border border-brand/30 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1.5 font-semibold cursor-pointer"
                 >
                   <FolderOpen size={14} />
                   Upload .docx / .txt
@@ -647,9 +616,9 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
                 onChange={(e) => setText(e.target.value)}
                 rows={9}
                 placeholder="Paste or type your assignment text, lab report, experiment, notes, or essay here..."
-                className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all placeholder:text-slate-400 font-mono resize-y leading-relaxed"
+                className="w-full px-4 py-3 bg-surface-2 border border-line rounded-xl text-fg text-sm focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand transition-all placeholder:text-faint resize-y leading-relaxed"
               />
-              <div className="flex justify-between items-center mt-1 px-1 text-[11px] text-slate-400">
+              <div className="flex justify-between items-center mt-1 px-1 text-[11px] text-faint">
                 <span>{wordCount} words • {charCount} characters</span>
                 <span>Calculated Pages: {totalPages}</span>
               </div>
@@ -657,23 +626,23 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
           </div>
 
           {/* Customization Grid */}
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex flex-col gap-4">
-            <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-              <Palette size={16} className="text-amber-500" />
+          <div className="bg-surface rounded-2xl border border-line shadow-xs p-4 sm:p-5 flex flex-col gap-4">
+            <h3 className="text-xs font-bold text-fg flex items-center gap-2">
+              <Palette size={16} className="text-brand-text" />
               Handwriting & Paper Styling
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Font Selection */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                <label className="text-xs font-semibold text-fg flex items-center gap-1.5">
                   <PenTool size={14} className="text-indigo-500" />
                   Handwriting Font
                 </label>
                 <select
                   value={selectedFont}
                   onChange={(e) => setSelectedFont(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 text-sm focus:outline-none focus:border-amber-500 cursor-pointer font-medium"
+                  className="w-full px-3 py-2 bg-surface-2 border border-line rounded-xl text-fg text-sm focus:outline-none focus:border-brand cursor-pointer font-medium"
                 >
                   {FONTS.map((f) => (
                     <option key={f.id} value={f.family}>
@@ -685,11 +654,11 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
 
               {/* Paper Style */}
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                <label className="text-xs font-semibold text-fg flex items-center gap-1.5">
                   <Layers size={14} className="text-teal-600" />
                   Paper Style
                 </label>
-                <div className="grid grid-cols-4 gap-1 p-1 bg-slate-100 border border-slate-200 rounded-xl">
+                <div className="grid grid-cols-4 gap-1 p-1 bg-surface-2 border border-line rounded-xl">
                   {(['ruled', 'legal', 'plain', 'grid'] as const).map((type) => (
                     <button
                       key={type}
@@ -697,8 +666,8 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
                       onClick={() => setPaperType(type)}
                       className={`py-1.5 text-xs font-medium rounded-lg capitalize transition-all ${
                         paperType === type
-                          ? 'bg-white text-amber-800 font-bold shadow-xs border border-amber-200'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-surface text-brand-text font-bold shadow-xs border border-brand/30'
+                          : 'text-muted hover:text-fg'
                       }`}
                     >
                       {type === 'legal' ? 'Legal' : type}
@@ -709,13 +678,13 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
             </div>
 
             {/* Ink Color Picker */}
-            <div className="flex flex-col gap-2 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <div className="flex flex-col gap-2 p-3 bg-surface-2 border border-line rounded-xl">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                <label className="text-xs font-semibold text-fg flex items-center gap-1.5">
                   <Palette size={14} className="text-sky-600" />
                   Ink Color Preset
                 </label>
-                <span className="text-xs font-mono font-medium text-slate-500 uppercase">{inkColor}</span>
+                <span className="text-xs tabular-nums font-medium text-muted">{inkColor}</span>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 {INK_PRESETS.map((preset) => (
@@ -725,20 +694,20 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
                     title={preset.name}
                     onClick={() => setInkColor(preset.color)}
                     className={`w-7 h-7 rounded-full border-2 transition-all flex items-center justify-center ${
-                      inkColor === preset.color ? 'border-amber-500 scale-110 shadow-md ring-2 ring-amber-200' : 'border-slate-300 hover:border-slate-400'
+                      inkColor === preset.color ? 'border-brand scale-110 shadow-md ring-2 ring-brand/30' : 'border-line hover:border-slate-400'
                     }`}
                     style={{ backgroundColor: preset.color }}
                   >
-                    {inkColor === preset.color && <div className="w-2 h-2 rounded-full bg-white shadow-xs" />}
+                    {inkColor === preset.color && <div className="w-2 h-2 rounded-full bg-surface shadow-xs" />}
                   </button>
                 ))}
                 <div className="flex items-center gap-1.5 ml-auto">
-                  <span className="text-[11px] text-slate-500 font-medium">Custom:</span>
+                  <span className="text-[11px] text-muted font-medium">Custom:</span>
                   <input
                     type="color"
                     value={inkColor}
                     onChange={(e) => setInkColor(e.target.value)}
-                    className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border border-slate-300"
+                    className="w-7 h-7 rounded-lg cursor-pointer bg-transparent border border-line"
                   />
                 </div>
               </div>
@@ -747,10 +716,10 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
             {/* Sliders: Size, Spacing, Scanner */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Font Size */}
-              <div className="flex flex-col gap-1.5 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-                <div className="flex justify-between text-xs text-slate-700 font-medium">
+              <div className="flex flex-col gap-1.5 p-2.5 bg-surface-2 border border-line rounded-xl">
+                <div className="flex justify-between text-xs text-fg font-medium">
                   <span>Font Size</span>
-                  <span className="font-mono text-amber-700 font-bold">{fontSize}px</span>
+                  <span className="tabular-nums text-brand-text font-bold">{fontSize}px</span>
                 </div>
                 <input
                   type="range"
@@ -758,15 +727,15 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
                   max="40"
                   value={fontSize}
                   onChange={(e) => setFontSize(parseInt(e.target.value))}
-                  className="w-full accent-amber-500 cursor-pointer"
+                  className="w-full accent-brand cursor-pointer"
                 />
               </div>
 
               {/* Line Spacing */}
-              <div className="flex flex-col gap-1.5 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-                <div className="flex justify-between text-xs text-slate-700 font-medium">
+              <div className="flex flex-col gap-1.5 p-2.5 bg-surface-2 border border-line rounded-xl">
+                <div className="flex justify-between text-xs text-fg font-medium">
                   <span>Line Spacing</span>
-                  <span className="font-mono text-amber-700 font-bold">{lineHeight}px</span>
+                  <span className="tabular-nums text-brand-text font-bold">{lineHeight}px</span>
                 </div>
                 <input
                   type="range"
@@ -774,15 +743,15 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
                   max="60"
                   value={lineHeight}
                   onChange={(e) => setLineHeight(parseInt(e.target.value))}
-                  className="w-full accent-amber-500 cursor-pointer"
+                  className="w-full accent-brand cursor-pointer"
                 />
               </div>
 
               {/* Scanner Shadow */}
-              <div className="flex flex-col gap-1.5 p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
-                <div className="flex justify-between text-xs text-slate-700 font-medium">
+              <div className="flex flex-col gap-1.5 p-2.5 bg-surface-2 border border-line rounded-xl">
+                <div className="flex justify-between text-xs text-fg font-medium">
                   <span>Scan Shadow</span>
-                  <span className="font-mono text-amber-700 font-bold">{scannerEffect}%</span>
+                  <span className="tabular-nums text-brand-text font-bold">{scannerEffect}%</span>
                 </div>
                 <input
                   type="range"
@@ -791,7 +760,7 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
                   step="5"
                   value={scannerEffect}
                   onChange={(e) => setScannerEffect(parseInt(e.target.value))}
-                  className="w-full accent-amber-500 cursor-pointer"
+                  className="w-full accent-brand cursor-pointer"
                 />
               </div>
             </div>
@@ -803,7 +772,7 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
               type="button"
               onClick={handleGeneratePDF}
               disabled={isGenerating || !text.trim()}
-              className="w-full py-3.5 px-5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/20 hover:shadow-amber-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer text-sm"
+              className="btn-primary w-full py-3.5"
             >
               {isGenerating ? (
                 <>
@@ -820,9 +789,9 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
 
             {/* Generation Progress Bar */}
             {isGenerating && (
-              <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+              <div className="w-full bg-line h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-amber-500 h-full transition-all duration-300"
+                  className="bg-brand h-full transition-all duration-300"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
@@ -830,12 +799,12 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
 
             {/* Ready Result Banner */}
             {generatedBlob && (
-              <div className="flex items-center justify-between p-4 bg-emerald-50 border border-emerald-300 rounded-xl text-emerald-900 shadow-xs animate-in fade-in">
+              <div className="flex items-center justify-between p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-600 shadow-xs animate-in fade-in">
                 <div className="flex items-center gap-3">
                   <CheckCircle2 size={20} className="text-emerald-600 shrink-0" />
                   <div>
-                    <div className="text-sm font-bold text-slate-900">Assignment PDF Ready!</div>
-                    <div className="text-xs text-emerald-700 font-medium">{generatedInfo}</div>
+                    <div className="text-sm font-bold text-fg">Assignment PDF Ready!</div>
+                    <div className="text-xs text-emerald-600 font-medium">{generatedInfo}</div>
                   </div>
                 </div>
                 <button
@@ -852,10 +821,10 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
 
         {/* Right Column: Live Responsive Canvas Preview */}
         <div className="lg:col-span-6 flex flex-col gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex flex-col gap-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                <PenTool size={15} className="text-amber-600" />
+          <div className="bg-surface rounded-2xl border border-line shadow-xs p-4 sm:p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <span className="text-xs font-semibold text-fg flex items-center gap-2">
+                <PenTool size={15} className="text-brand-text" />
                 Live Realistic A4 Preview
               </span>
               <div className="flex items-center gap-2">
@@ -863,19 +832,19 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
                   type="button"
                   disabled={currentPage <= 1}
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  className="p-1.5 text-slate-600 hover:text-slate-900 disabled:opacity-30 rounded-lg hover:bg-slate-100 transition-colors"
+                  className="p-1.5 text-muted hover:text-fg disabled:opacity-30 rounded-lg hover:bg-surface-2 transition-colors"
                   title="Previous Page"
                 >
                   <ChevronLeft size={16} />
                 </button>
-                <span className="text-xs font-mono font-bold text-slate-700 px-2 py-0.5 rounded bg-slate-100">
+                <span className="text-xs tabular-nums font-bold text-fg px-2 py-0.5 rounded bg-surface-2">
                   Page {currentPage} of {totalPages}
                 </span>
                 <button
                   type="button"
                   disabled={currentPage >= totalPages}
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  className="p-1.5 text-slate-600 hover:text-slate-900 disabled:opacity-30 rounded-lg hover:bg-slate-100 transition-colors"
+                  className="p-1.5 text-muted hover:text-fg disabled:opacity-30 rounded-lg hover:bg-surface-2 transition-colors"
                   title="Next Page"
                 >
                   <ChevronRight size={16} />
@@ -884,8 +853,8 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
             </div>
 
             {/* Canvas Page Container */}
-            <div className="relative w-full max-h-[620px] bg-slate-100/80 border border-slate-200 rounded-xl p-4 flex items-center justify-center overflow-auto shadow-inner">
-              <div className="max-w-[420px] w-full rounded-lg overflow-hidden shadow-xl border border-slate-300 bg-[#faf9f5]">
+            <div className="relative w-full max-h-[620px] bg-surface-2 border border-line rounded-xl p-4 flex items-center justify-center overflow-auto shadow-inner">
+              <div className="max-w-[420px] w-full rounded-lg overflow-hidden shadow-xl border border-line bg-[#faf9f5]">
                 <canvas
                   ref={canvasRef}
                   width={1240}
@@ -896,7 +865,7 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-500 px-1">
+            <div className="flex items-center justify-between text-[11px] text-muted px-1">
               <span>1240 × 1754 High-Res A4 Canvas</span>
               <span>Camera scanner shadow & natural word jitter applied</span>
             </div>
@@ -904,22 +873,22 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
 
           {/* Quick feature overview cards */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-xs flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-600 shrink-0">
+            <div className="p-3 bg-surface rounded-xl border border-line shadow-xs flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-600 shrink-0">
                 <BookOpen size={16} />
               </div>
               <div>
-                <div className="text-xs font-bold text-slate-800">8 Student Fonts</div>
-                <div className="text-[11px] text-slate-500">Cursive, print & clean styles</div>
+                <div className="text-xs font-bold text-fg">8 Student Fonts</div>
+                <div className="text-[11px] text-muted">Cursive, print & clean styles</div>
               </div>
             </div>
-            <div className="p-3 bg-white rounded-xl border border-slate-200/80 shadow-xs flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-600 shrink-0">
+            <div className="p-3 bg-surface rounded-xl border border-line shadow-xs flex items-center gap-3">
+              <div className="w-8 h-8 rounded-lg bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-600 shrink-0">
                 <Layers size={16} />
               </div>
               <div>
-                <div className="text-xs font-bold text-slate-800">4 Paper Styles</div>
-                <div className="text-[11px] text-slate-500">Ruled, legal, plain & grid</div>
+                <div className="text-xs font-bold text-fg">4 Paper Styles</div>
+                <div className="text-[11px] text-muted">Ruled, legal, plain & grid</div>
               </div>
             </div>
           </div>
@@ -927,4 +896,4 @@ export const HandwritingStudio: React.FC<HandwritingStudioProps> = ({ onBack }) 
       </div>
     </div>
   );
-};
+}

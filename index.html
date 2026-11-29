@@ -2,46 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=6" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=6" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=6" />
-    <link rel="shortcut icon" href="/favicon.ico?v=6" />
-    <link rel="apple-touch-icon" href="/icon-192.png?v=6" />
-    <meta name="theme-color" content="#4f46e5" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>JustPDFCraft | Fast, Private In-Browser PDF Tools</title>
-    <meta name="description" content="Merge, split, compress, convert, edit, and sign PDF documents locally. 100% private with zero file uploads and instant WebAssembly speed." />
+    <title>JustPDFCraft: Free private PDF tools in your browser</title>
+    <meta name="description" content="Free PDF tools that run entirely in your browser: merge, compress, convert, OCR, edit, sign and redact. Files are never uploaded." />
     <link rel="canonical" href="https://justpdfcraft.xyz/" />
-    <link rel="manifest" href="/manifest.json?v=6" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <!-- Authentic Handwriting Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Homemade+Apple&family=Shadows+Into+Light&family=Patrick+Hand&family=Architects+Daughter&family=Gochi+Hand&family=Reenie+Beanie&family=Delius&display=swap" rel="stylesheet">
-  </head>
-  <body class="bg-[#f8fafc] text-slate-800 font-['Plus_Jakarta_Sans',sans-serif] antialiased selection:bg-indigo-500 selection:text-white">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-
-    <!-- Force clear stale service worker and browser cache from previous site build -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.getRegistrations().then(function(registrations) {
-          for (var i = 0; i < registrations.length; i++) {
-            registrations[i].unregister();
-          }
-        });
-      }
-      if ('caches' in window) {
-        caches.keys().then(function(names) {
-          for (var i = 0; i < names.length; i++) {
-            if (names[i].indexOf('hw-v1') === -1) {
-              caches.delete(names[i]);
-            }
-          }
-        });
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="JustPDFCraft: Every PDF tool, your files never leave" />
+    <meta property="og:description" content="Merge, compress, convert, OCR, edit, sign and redact PDFs privately in your browser." />
+    <meta property="og:url" content="https://justpdfcraft.xyz/" />
+    <meta property="og:image" content="https://justpdfcraft.xyz/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=7" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=7" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=7" />
+    <link rel="shortcut icon" href="/favicon.ico?v=7" />
+    <link rel="apple-touch-icon" href="/icon-192.png?v=7" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#2438c9" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "JustPDFCraft",
+        "url": "https://justpdfcraft.xyz/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
       }
     </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>JustPDFCraft needs JavaScript: all PDF processing happens in your browser.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

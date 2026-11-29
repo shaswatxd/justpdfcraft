@@ -1,94 +1,52 @@
-const CACHE_NAME = 'justpdfcraft-hw-v2';
-
-const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/favicon.svg',
-  '/logo.svg',
-  '/manifest.json',
-];
+// Offline support. The placeholders are filled in at build time (see vite.config.ts).
+const VERSION = '__VERSION__';
+const APP = `jpc-app-${VERSION}`;
+const VENDOR = 'jpc-vendor-v2';
+const PRECACHE = [/*__PRECACHE__*/];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS).catch((err) => {
-        console.warn('SW: Pre-caching partial failure', err);
-      });
-    })
+    caches
+      .open(APP)
+      .then((cache) => Promise.allSettled(PRECACHE.map((url) => cache.add(url))))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      )
-    ).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== APP && k !== VENDOR).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
+async function put(cacheName, request, response) {
+  if (response.ok) {
+    const cache = await caches.open(cacheName);
+    await cache.put(request, response.clone());
+  }
+  return response;
+}
+
 self.addEventListener('fetch', (event) => {
-  // Only handle GET requests
-  if (event.request.method !== 'GET') return;
+  const { request } = event;
+  const url = new URL(request.url);
+  // Only the app's own files are cached; documents never pass through here.
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  const url = new URL(event.request.url);
-
-  // NEVER intercept or cache localhost development server
-  if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return;
-
-  // Skip non-http(s) schemes or cross-origin chrome-extension / analytics
-  if (!url.protocol.startsWith('http')) return;
-
-  // 1. Navigation requests (HTML documents): NETWORK FIRST
-  // Always fetch the freshest index.html when online so new chunk hashes load after deployments.
-  // Fall back to cached index.html only when fully offline.
-  if (event.request.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html')) {
+  if (request.mode === 'navigate') {
+    // Network first so that new releases show up immediately.
     event.respondWith(
-      fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(async () => {
-          return (await caches.match('/index.html')) || caches.match('/');
-        })
+      fetch(request)
+        .then((response) => put(APP, request, response))
+        .catch(async () => (await caches.match(request, { ignoreSearch: true, ignoreVary: true })) || caches.match('/'))
     );
     return;
   }
-
-  // 2. Hashed static assets & fonts: Stale-While-Revalidate
+  const cacheName = url.pathname.startsWith('/vendor/') ? VENDOR : APP;
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request)
-        .then((networkResponse) => {
-          if (
-            networkResponse &&
-            networkResponse.status === 200 &&
-            (url.origin === self.location.origin || url.hostname.includes('fonts.'))
-          ) {
-            const responseToCache = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-          }
-          return networkResponse;
-        })
-        .catch(() => {
-          return cachedResponse;
-        });
-
-      return cachedResponse || fetchPromise;
-    })
+    caches.match(request, { ignoreVary: true }).then((hit) => hit || fetch(request).then((response) => put(cacheName, request, response)))
   );
 });

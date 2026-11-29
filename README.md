@@ -1,73 +1,69 @@
-# JustPDFCraft 📄✨
+# JustPDFCraft
 
-**JustPDFCraft** is a private, client-side document studio built with **Vite**, **React 18**, **TypeScript**, and **Tailwind CSS**.
+Free, private PDF tools that run entirely in the browser. Files are never uploaded.
+Built with React, TypeScript, Vite, Tailwind CSS, pdf-lib, pdf.js and Tesseract.
 
-100% of PDF processing, manipulation, OCR, conversion, and encryption executes **locally inside your browser** using WebAssembly, `pdf-lib`, `pdfjs-dist`, `docx`, and `xlsx`. **No files or telemetry ever leave your device.**
+Live: <https://justpdfcraft.xyz>
 
----
+## Tools (49)
 
-## 🎨 Brand & Design System
+| Category | Tools |
+|---|---|
+| Organize | Merge, Split (ranges / every N / max size), Organize Pages, Rotate, Remove, Extract, Alternate & Mix, Reverse, Crop, Resize, N-Up |
+| Optimize | Compress, OCR (English, Hindi), Repair, Grayscale, Flatten, Remove Blank Pages |
+| Convert to PDF | Images, Scan (camera), Word, Excel, PowerPoint, HTML, Markdown, Text |
+| Convert from PDF | Images, Word, Excel/CSV, PowerPoint, Text, Markdown, Extract Images, Archive |
+| Edit & Sign | Edit, Sign, Fill Forms, Watermark, Page Numbers, Header & Footer, Bates, QR Code, Dark Mode, Handwriting Studio |
+| Security | Protect (AES-256), Unlock, Redact, Sanitize, Edit Metadata, Compare |
 
-- **Brand Name**: JustPDFCraft
-- **Visual Style**: Clean glassmorphism, modern Indigo & Violet accents, Plus Jakarta Sans typography, deep slate contrast.
-- **Zero Authentication**: Open access with zero logins, signups, or paywalls.
-- **Privacy Guarantee**: 100% in-browser WebAssembly execution.
+## Features
 
----
+- Universal drop: drop any file on the home page and pick from matching tools
+- Tool search, favourites, recent tools
+- Visual editor, page organizer, side-by-side compare, live preview
+- Batch processing, ZIP download, rename, share, "continue with" chaining
+- Mobile layout, installable, works offline
+- No third-party requests: fonts, pdf.js assets and OCR models are self-hosted
 
-## 🛠️ Complete Suite of 27 Studio Tools
+## Known limits
 
-### 1. Organize
-- **Merge PDF**: Combine multiple PDFs into a single document in any custom order.
-- **Split PDF**: Extract page ranges or burst all pages into individual files in a ZIP archive.
-- **Organize Pages**: Visual thumbnail workspace to reorder, duplicate, rotate, and delete pages.
-- **Rotate PDF**: Permanently rotate pages clockwise or counter-clockwise (90°, 180°, 270°).
+- Office conversions keep content (text, tables, images) but not exact layout.
+- Scripts outside Latin-1 are drawn as images in generated PDFs, so that text is not selectable.
+- "Archive PDF" prepares a file for storage; it is not a certified PDF/A converter.
+- Signatures are visual, not certificate-based.
+- OCR ships with English and Hindi. To add a language, install its `@tesseract.js-data/*`
+  package, list it in `scripts/copy-assets.mjs` and add the choice in `src/tools/registry.ts`.
 
-### 2. Optimize
-- **Compress PDF**: Optimize streams and downsample imagery with tailored compression profiles.
-- **Repair PDF**: Rebuild damaged xref cross-reference tables and recover corrupted objects.
-- **Extract Text**: Extract raw text streams and generate clean text transcripts from all pages.
+## URLs and SEO
 
-### 3. Convert to PDF
-- **Images to PDF**: Convert JPG, PNG, WebP, and BMP graphics into clean PDF documents.
-- **Word to PDF**: Transform Microsoft Word (.docx/.doc) and rich text files into universal PDFs.
-- **Excel to PDF**: Render Microsoft Excel (.xlsx/.xls/.csv) spreadsheets into formatted PDF tables.
-- **PowerPoint to PDF**: Convert presentation slides (.pptx/.ppt) into portable PDF documents.
-- **HTML to PDF**: Convert raw HTML code or web snippets into styled PDF documents.
+Each tool lives at its own path, such as `/merge-pdf`. `scripts/prerender.mjs` writes a static
+HTML page (title, description, canonical, structured data, how-to text) for every tool and
+generates `sitemap.xml` and `404.html`. Old `#merge-pdf` links redirect. Page text lives in
+`src/lib/seo.ts`.
 
-### 4. Convert from PDF
-- **PDF to Images**: Render pages into high-resolution JPG/PNG images or ZIP archives.
-- **PDF to Word**: Extract formatted text and layout into editable Microsoft Word (.docx).
-- **PDF to Excel**: Pull tables and structured data directly into Microsoft Excel spreadsheets (.xlsx).
-- **PDF to PowerPoint**: Transform PDF pages into editable slide decks (.ppt).
-- **PDF to PDF/A**: Convert PDF to ISO 19005-1 compliant PDF/A-1b archiving format.
-
-### 5. Security & Studio
-- **Handwriting Generator (Student Fav)**: Transform typed text or Word docs into authentic handwritten notes on notebook paper with realistic ink jitter, custom fonts, and scanner shadows.
-- **Sign Document**: Interactive signature pad to draw with bezier smoothing or type legal signatures.
-- **Edit PDF**: Add text annotations, review notes, and yellow highlights directly onto pages.
-- **Watermark**: Stamp custom security watermarks with 9-point grid alignment and opacity.
-- **Page Numbers**: Insert sequential page numbers with flexible positioning and format presets.
-- **Protect PDF**: Military-grade AES-256 standard encryption with custom passwords.
-- **Unlock PDF**: Strip security restrictions and decrypt protected PDF files client-side.
-- **Scan to PDF**: Capture physical documents using your device webcam or camera.
-- **Compare PDFs**: Inspect two documents side-by-side to detect structural and page differences.
-- **Sanitize PDF**: Permanently scrub confidential document metadata, author information, and private tracking data.
-
----
-
-## 🚀 Running Locally
+## Development
 
 ```bash
-# Install dependencies
 npm install
-
-# Start development server
-npm run dev
-
-# Build production bundle
-npm run build
+npm run dev        # http://localhost:5173
+npm run build      # type check, build and prerender one page per tool into dist/
+npm run test:e2e   # after build: runs every tool in Microsoft Edge and validates outputs
 ```
 
-Available locally at:
-**`http://localhost:5173/`**
+Set `BROWSER_CHANNEL=chrome` to run the tests in Chrome.
+
+## Layout
+
+```
+src/tools/registry.ts   every tool: metadata, options, lazy-loaded engine
+src/engines/            processing code, one module per family
+src/lib/                PDF, text, layout and storage utilities
+src/pages/              home, tool page, privacy
+src/components/         UI, workspace and editors
+```
+
+To add a tool, write an engine `(context) => { outputs }` and add one registry entry.
+
+## License
+
+See [LICENSE](LICENSE).
