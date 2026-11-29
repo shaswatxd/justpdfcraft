@@ -1,38 +1,24 @@
 {
-  "name": "JustPDFCraft — Modern Client-Side PDF & Handwriting Studio",
+  "name": "JustPDFCraft: Private PDF Tools",
   "short_name": "JustPDFCraft",
-  "description": "Fast, 100% private in-browser PDF suite and handwriting assignment generator. Zero server uploads.",
+  "description": "Merge, compress, convert, OCR, edit and sign PDFs privately in your browser.",
   "start_url": "/",
   "id": "/",
   "lang": "en",
   "dir": "ltr",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#4f46e5",
+  "background_color": "#e9ecf2",
+  "theme_color": "#2438c9",
+  "categories": ["productivity", "utilities"],
   "icons": [
-    {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/logo.svg",
-      "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Merge PDF", "url": "/merge-pdf" },
+    { "name": "Compress PDF", "url": "/compress-pdf" },
+    { "name": "Scan to PDF", "url": "/scan-to-pdf" },
+    { "name": "Sign PDF", "url": "/sign-pdf" }
   ]
 }

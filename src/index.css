@@ -3,25 +3,194 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --bg: 233 236 242;
+    --surface: 255 255 255;
+    --surface-2: 242 244 248;
+    --line: 211 216 227;
+    --fg: 20 33 61;
+    --muted: 70 82 110;
+    --faint: 100 111 138;
+    --brand: 36 56 201;
+    --brand-strong: 26 42 158;
+    --brand-soft: 228 232 252;
+    --brand-text: 36 56 201;
+    --marker: 255 225 77;
+    --marker-ink: 20 33 61;
+    --success: 14 110 80;
+    --danger: 186 42 24;
+    --fold: 200 207 222;
+    --shadow: 20 33 61;
+    color-scheme: light;
+  }
+  .dark {
+    --bg: 14 18 28;
+    --surface: 24 30 44;
+    --surface-2: 33 40 57;
+    --line: 52 61 83;
+    --fg: 232 236 246;
+    --muted: 178 187 209;
+    --faint: 138 148 174;
+    --brand: 76 96 224;
+    --brand-strong: 96 116 240;
+    --brand-soft: 36 45 92;
+    --brand-text: 160 175 255;
+    --marker: 255 214 64;
+    --marker-ink: 20 33 61;
+    --success: 72 205 160;
+    --danger: 255 128 110;
+    --fold: 74 85 112;
+    --shadow: 0 0 0;
+    color-scheme: dark;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
   body {
-    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    @apply bg-bg font-sans text-fg antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold;
+    font-stretch: 116%;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand-text));
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: rgb(var(--marker));
+    color: rgb(var(--marker-ink));
+  }
+  input[type='range'] {
+    accent-color: rgb(var(--brand));
   }
 }
 
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-brand text-white hover:bg-brand-strong;
+  }
+  .btn-secondary {
+    @apply btn border border-line bg-surface text-fg hover:border-faint hover:bg-surface-2;
+  }
+  .btn-ghost {
+    @apply btn text-muted hover:bg-surface-2 hover:text-fg;
+  }
+  .icon-btn {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-muted transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-30;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-fg placeholder:text-faint focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-bold text-muted;
+  }
+  .checker {
+    background-image: radial-gradient(rgb(var(--line)) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  /* A swipe of highlighter behind the text. */
+  .mark-hover {
+    background: linear-gradient(transparent 58%, rgb(var(--marker) / 0.75) 58%) no-repeat 0 0 / 0 100%;
+    transition: background-size 0.18s ease-out;
+  }
+  .group:hover .mark-hover,
+  .group:focus-within .mark-hover {
+    background-size: 100% 100%;
+  }
+  .dark .mark-hover {
+    background-image: linear-gradient(transparent 88%, rgb(var(--marker)) 88%);
+  }
 }
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
+
+/* The dog-eared sheet. The wrapper casts the shadow because clip-path would cut it off. */
+.sheet {
+  --ear: 2.75rem;
+  filter: drop-shadow(0 1px 1px rgb(var(--shadow) / 0.16)) drop-shadow(0 16px 22px rgb(var(--shadow) / 0.14));
+}
+.sheet > .sheet-face {
+  position: relative;
+  height: 100%;
+  background: rgb(var(--surface));
+  clip-path: polygon(0 0, calc(100% - var(--ear)) 0, 100% var(--ear), 100% 100%, 0 100%);
+  transition: background-color 0.15s;
+}
+.sheet > .sheet-face::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--ear);
+  height: var(--ear);
+  background: linear-gradient(225deg, transparent 50%, rgb(var(--fold)) 50%);
+}
+.sheet[data-dragging='true'] > .sheet-face {
+  background: rgb(var(--marker) / 0.28);
+}
+
+/* Tool icon: a small page in its folder colour. */
+.page-icon {
+  clip-path: polygon(0 0, 70% 0, 100% 24%, 100% 100%, 0 100%);
+}
+.page-icon::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 30%;
+  height: 24%;
+  background: linear-gradient(to top right, rgb(255 255 255 / 0.55) 50%, transparent 50%);
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) rotate(-3deg);
+  }
+}
+.settle {
+  animation: settle 0.65s cubic-bezier(0.2, 0.8, 0.25, 1) 0.1s both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.animate-rise {
+  animation: rise 0.22s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+  background: rgb(var(--line));
+  border-radius: 8px;
+  border: 2px solid rgb(var(--bg));
 }
