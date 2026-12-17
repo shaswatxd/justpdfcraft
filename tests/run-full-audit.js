@@ -278,6 +278,31 @@ const CASES = [
     setup: async (p) => { await p.getByLabel('fullName').fill('Asha Verma'); await p.getByLabel('agree').check(); },
     check: async (o) => { const f = (await PDFDocument.load(o.buffer)).getForm(); assert.equal(f.getTextField('fullName').getText(), 'Asha Verma'); assert.ok(f.getCheckBox('agree').isChecked()); },
   },
+  {
+    id: 'create-form', files: ['two.pdf'],
+    setup: async (p) => {
+      await p.getByTestId('editor-page').waitFor();
+      await dragOnPage(p, [0.2, 0.3], [0.2, 0.3]);
+    },
+    check: async (o) => {
+      const f = (await PDFDocument.load(o.buffer)).getForm();
+      assert.ok(f.getFields().length >= 1, 'at least one form field created');
+    },
+  },
+  {
+    id: 'letterhead-pdf', files: ['two.pdf'],
+    setup: (p) => p.locator('#lh-file').setInputFiles(fix('five.pdf')),
+    check: pdfCheck((p) => { assert.equal(p.count, 2); assert.match(p.pages[0], /Alpha page 1/); assert.match(p.pages[0], /Bravo page 1/); }),
+  },
+  {
+    id: 'compress-pdf', label: 'compress (60 KB target)', files: ['heavy.pdf'], timeout: 45000,
+    setup: steps((p) => p.getByRole('radio', { name: /^Target size/ }).click(), fill('targetKb', '60'), (p) => p.getByLabel('Turn pages into images if needed').check()),
+    check: async (o) => {
+      assert.ok(o.buffer.length <= 60 * 1024, `expected <= 60 KB, got ${Math.round(o.buffer.length / 1024)} KB`);
+      const p = await readPdf(o.buffer);
+      assert.equal(p.count, 1);
+    },
+  },
   { id: 'watermark-pdf', files: ['two.pdf'], setup: fill('text', 'WMTEST'), check: pdfCheck((p) => assert.match(p.pages[1], /WMTEST/)) },
   { id: 'page-numbers', files: ['five.pdf'], check: pdfCheck((p) => assert.match(p.pages[4], /Page 5 of 5/)) },
   { id: 'header-footer', files: ['two.pdf'], setup: fill('headerLeft', 'HDR {file}'), check: pdfCheck((p) => assert.match(p.pages[1], /HDR two/)) },
@@ -488,6 +513,44 @@ try {
       record('works offline');
     } catch (e) {
       record('works offline', e.message.split('\n')[0]);
+    }
+
+    // Round 7: chain multiple tools one after another on a single file via "Continue with this file".
+    try {
+      await page.goto(`${BASE}/compress-pdf`);
+      await page.getByTestId('file-input').setInputFiles(fix('five.pdf'));
+      await page.getByTestId('run').click();
+      await page.getByTestId('result').waitFor({ timeout: 20000 });
+
+      await page.getByRole('button', { name: /Watermark/ }).click();
+      await page.waitForURL(/\/watermark-pdf$/);
+      await fill('text', 'CHAIN7')(page);
+      await page.getByTestId('run').click();
+      await page.getByTestId('result').waitFor({ timeout: 20000 });
+
+      await page.getByRole('button', { name: /Page Numbers/ }).click();
+      await page.waitForURL(/\/page-numbers$/);
+      await page.getByTestId('run').click();
+      await page.getByTestId('result').waitFor({ timeout: 20000 });
+
+      await page.getByRole('button', { name: /Protect PDF/ }).click();
+      await page.waitForURL(/\/protect-pdf$/);
+      await fill('password', 'Chain7!Pass')(page);
+      await fill('confirm', 'Chain7!Pass')(page);
+      await page.getByTestId('run').click();
+      await page.getByTestId('result').waitFor({ timeout: 20000 });
+
+      const dlPromise = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Download', exact: true }).click();
+      const dl = await dlPromise;
+      const outBuf = fs.readFileSync(await dl.path());
+      const unlocked = await readPdf(outBuf, 'Chain7!Pass');
+      assert.equal(unlocked.count, 5);
+      assert.match(unlocked.pages[4], /CHAIN7/);
+      assert.match(unlocked.pages[4], /Page 5 of 5/);
+      record('multi-tool chain (Round 7)');
+    } catch (e) {
+      record('multi-tool chain (Round 7)', e.message.split('\n')[0]);
     }
   }
 
