@@ -1,7 +1,7 @@
 // Offline support. The placeholders are filled in at build time (see vite.config.ts).
 const VERSION = '__VERSION__';
 const APP = `jpc-app-${VERSION}`;
-const VENDOR = 'jpc-vendor-v2';
+const VENDOR = `jpc-vendor-${'__VENDOR__'}`;
 const PRECACHE = [/*__PRECACHE__*/];
 
 self.addEventListener('install', (event) => {
@@ -17,7 +17,12 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== APP && k !== VENDOR).map((k) => caches.delete(k))))
+      .then((keys) => {
+        // Keep the release before this one too, so a tab still running it can load its lazy files.
+        const previous = keys.filter((k) => k.startsWith('jpc-app-') && k !== APP).pop();
+        const keep = new Set([APP, VENDOR, previous]);
+        return Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k)));
+      })
       .then(() => self.clients.claim())
   );
 });

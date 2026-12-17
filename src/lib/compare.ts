@@ -29,7 +29,10 @@ export async function comparePage(a: PdfDoc, b: PdfDoc, n: number, width: number
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
     if (c) ctx.drawImage(c, 0, 0);
-    return ctx.getImageData(0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h);
+    copy.width = 0;
+    copy.height = 0;
+    return data;
   };
   const before = pixels(x.canvas).data;
   const after = pixels(y.canvas);

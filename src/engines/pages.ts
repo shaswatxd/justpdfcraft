@@ -85,7 +85,7 @@ export const split: Engine = async ({ files, options, progress }) => {
       .filter((r) => r.trim())
       .map((r) => parsePageRanges(r, total))
       .filter((g) => g.length);
-    if (options.mergeRanges && groups.length) groups = [parsePageRanges(options.ranges, total)];
+    if (options.mergeRanges && groups.length) groups = [[...new Set(groups.flat())]];
   }
   if (!groups.length) throw new Error(`No pages matched. This document has ${total} pages.`);
 

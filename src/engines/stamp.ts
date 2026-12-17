@@ -136,14 +136,14 @@ export const pageNumbers: Engine = async ({ files, options, progress }) => {
         page: `Page ${n}`,
         of: `Page ${n} of ${last}`,
         slash: `${n} / ${last}`,
-        roman: roman(n),
+        roman: n > 0 ? roman(n) : `${n}`,
         dash: `- ${n} -`,
       }[options.format as string] ?? `${n}`;
     const f = frame(page);
     const w = await kit.width(label, { size });
     let position: string = options.position;
     // Mirror the side on even pages for book-style printing.
-    if (options.mirror && order % 2 === 1) {
+    if (options.mirror && i % 2 === 1) {
       position = position.replace(/left|right/, (s) => (s === 'left' ? 'right' : 'left'));
     }
     const a = anchor(position, f.width, f.height, w, size * 0.75, Number(options.margin));

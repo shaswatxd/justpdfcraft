@@ -1,6 +1,7 @@
-import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFString } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFRef, PDFStream, PDFString } from 'pdf-lib';
 import { encryptPDF } from '@pdfsmaller/pdf-encrypt';
-import { decryptPDF, isEncrypted } from '@pdfsmaller/pdf-decrypt';
+import { isEncrypted } from '@pdfsmaller/pdf-decrypt';
+import { decrypt, isEncrypted as needsUnlock, PasswordError } from '../lib/decrypt';
 import type { Engine } from '../lib/types';
 import { baseName, pdfOutput } from '../lib/files';
 import { loadPdf } from '../lib/pdf';
@@ -35,18 +36,23 @@ export const unlock: Engine = async ({ files, options, progress }) => {
   const [item] = files;
   const bytes = new Uint8Array(await item.file.arrayBuffer());
   const name = `${baseName(item.name)}_unlocked.pdf`;
-  if (!(await isEncrypted(bytes)).encrypted) {
+  let encrypted: boolean;
+  try {
+    encrypted = await needsUnlock(bytes);
+  } catch {
+    throw new Error('This file could not be read as a PDF. It may be damaged: try "Repair PDF".');
+  }
+  if (!encrypted) {
     return { outputs: [pdfOutput(bytes, name)], note: 'This file was not password protected.' };
   }
   progress(50, 'Decrypting');
   try {
-    return { outputs: [pdfOutput(await decryptPDF(bytes, options.password || ''), name)] };
-  } catch {
-    throw new Error(
-      options.password
-        ? 'Incorrect password, or this encryption type is not supported.'
-        : 'This file needs its password. Type it in the options panel.'
-    );
+    return { outputs: [pdfOutput(await decrypt(bytes, options.password || ''), name)] };
+  } catch (err) {
+    if (err instanceof PasswordError) {
+      throw new Error(options.password ? 'Incorrect password.' : 'This file needs its password. Type it in the options panel.');
+    }
+    throw err instanceof Error ? err : new Error('This PDF could not be unlocked.');
   }
 };
 
@@ -77,24 +83,62 @@ export function removeMetadata(doc: PDFDocument): string[] {
   return removed;
 }
 
+/** Actions that run code, start programs, open embedded files or send data somewhere. */
+const RISKY_ACTIONS = new Set(['JavaScript', 'Launch', 'SubmitForm', 'ImportData', 'Rendition', 'GoToE', 'RichMediaExecute']);
+
+const isRisky = (doc: PDFDocument, value: unknown): boolean => {
+  const action = value instanceof PDFRef ? doc.context.lookup(value) : value;
+  if (!(action instanceof PDFDict)) return false;
+  const type = action.get(key('S'));
+  return type instanceof PDFName && RISKY_ACTIONS.has(type.decodeText());
+};
+
 export function removeActiveContent(doc: PDFDocument): string[] {
   const removed = new Set<string>();
   if (drop(doc, doc.catalog, 'OpenAction')) removed.add('Auto-run actions');
-  if (drop(doc, doc.catalog, 'AA')) removed.add('Auto-run actions');
   const names = doc.catalog.lookupMaybe(key('Names'), PDFDict);
   if (names) {
     if (drop(doc, names, 'JavaScript')) removed.add('JavaScript');
     if (drop(doc, names, 'EmbeddedFiles')) removed.add('Attachments');
   }
+  const acroForm = doc.catalog.lookupMaybe(key('AcroForm'), PDFDict);
+  if (acroForm && drop(doc, acroForm, 'XFA')) removed.add('XFA form scripts');
+
+  // Actions can sit in any dictionary, indirect or nested inline, so every one is visited.
+  const visit = (dict: PDFDict) => {
+    if (drop(doc, dict, 'AA')) removed.add('Auto-run actions');
+    for (const entry of ['A', 'Next']) {
+      const value = dict.get(key(entry));
+      if (value === undefined) continue;
+      if (isRisky(doc, value)) {
+        drop(doc, dict, entry);
+        removed.add('Scripts and risky actions');
+      } else {
+        const list = value instanceof PDFRef ? doc.context.lookup(value) : value;
+        if (list instanceof PDFArray) {
+          for (let i = list.size() - 1; i >= 0; i--) {
+            if (isRisky(doc, list.get(i))) {
+              list.remove(i);
+              removed.add('Scripts and risky actions');
+            }
+          }
+        }
+      }
+    }
+    if (dict.get(key('S')) === key('JavaScript') && dict.has(key('JS'))) {
+      drop(doc, dict, 'JS');
+      removed.add('Scripts and risky actions');
+    }
+    for (const [, value] of dict.entries()) walk(value);
+  };
+  const walk = (value: unknown) => {
+    if (value instanceof PDFDict) visit(value);
+    else if (value instanceof PDFArray) for (const item of value.asArray()) walk(item);
+  };
   for (const [, obj] of doc.context.enumerateIndirectObjects()) {
-    if (!(obj instanceof PDFDict)) continue;
-    if (obj.get(key('S')) === key('JavaScript')) {
-      obj.delete(key('JS'));
-      removed.add('JavaScript');
-    }
-    if (obj.get(key('Type')) === key('Annot') || obj.has(key('Subtype'))) {
-      if (drop(doc, obj, 'AA')) removed.add('Auto-run actions');
-    }
+    if (obj instanceof PDFDict) visit(obj);
+    else if (obj instanceof PDFArray) walk(obj);
+    else if (obj instanceof PDFStream) visit(obj.dict);
   }
   return [...removed];
 }
@@ -185,7 +229,7 @@ export const archive: Engine = async ({ files, progress }) => {
 <?xpacket end="w"?>`;
   const stream = doc.context.stream(new TextEncoder().encode(xmp), { Type: 'Metadata', Subtype: 'XML' });
   doc.catalog.set(key('Metadata'), doc.context.register(stream));
-  doc.catalog.set(key('Lang'), PDFString.of('en'));
+  if (!doc.catalog.has(key('Lang'))) doc.catalog.set(key('Lang'), PDFString.of('en'));
   return {
     outputs: [pdfOutput(await doc.save({ useObjectStreams: false }), `${baseName(item.name)}_archive.pdf`)],
     note: `Prepared for long-term storage${removed.length ? ` (removed ${removed.join(', ')})` : ''}. This is not a certified PDF/A file; validate it if your institution requires PDF/A.`,

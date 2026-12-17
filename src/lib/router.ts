@@ -2,7 +2,16 @@ import { useSyncExternalStore } from 'react';
 
 const CHANGE = 'jpc:navigate';
 
-const currentRoute = () => decodeURI(window.location.pathname).replace(/^\/+|\/+$/g, '').replace(/(^index)?\.html$/, '');
+const decodePath = (path: string) => {
+  try {
+    return decodeURI(path);
+  } catch {
+    // A malformed address must not blank the app; it simply matches no tool.
+    return path;
+  }
+};
+
+const currentRoute = () => decodePath(window.location.pathname).replace(/^\/+|\/+$/g, '').replace(/(^index)?\.html$/, '');
 
 export function navigate(route: string) {
   if (currentRoute() === route) return;
