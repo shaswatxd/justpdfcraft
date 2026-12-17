@@ -6,6 +6,7 @@ import {
   PDFName,
   PDFNumber,
   PDFRawStream,
+  PDFRef,
   decodePDFRawStream,
   fill,
   rectangle,
@@ -25,7 +26,12 @@ import { removeMetadata } from './security';
 export async function rasterize(
   source: Blob,
   progress: RunContext['progress'],
-  { dpi = 144, quality = 0.85, filter }: { dpi?: number; quality?: number; filter?: (d: Uint8ClampedArray) => void } = {}
+  {
+    dpi = 144,
+    quality = 0.85,
+    filter,
+    maxSide,
+  }: { dpi?: number; quality?: number; filter?: (d: Uint8ClampedArray) => void; maxSide?: number } = {}
 ): Promise<Uint8Array> {
   const { doc, close } = await openPdf(source);
   try {
@@ -33,7 +39,9 @@ export async function rasterize(
     for (let i = 1; i <= doc.numPages; i++) {
       progress((i / doc.numPages) * 92, `Rendering page ${i} of ${doc.numPages}`);
       const size = (await doc.getPage(i)).getViewport({ scale: 1 });
-      const canvas = await renderPage(doc, i, { scale: dpi / 72 });
+      // Pages far larger than paper, such as photos placed at full size, would otherwise give huge images.
+      const scale = maxSide ? Math.min(dpi / 72, maxSide / Math.max(size.width, size.height)) : dpi / 72;
+      const canvas = await renderPage(doc, i, { scale });
       if (filter) {
         const ctx = canvas.getContext('2d')!;
         const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -52,6 +60,17 @@ export async function rasterize(
 
 const key = (n: string) => PDFName.of(n);
 
+/** Images that serve as another image's soft mask. They must stay grayscale, so they are left alone. */
+export function softMaskRefs(doc: PDFDocument): Set<string> {
+  const refs = new Set<string>();
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFRawStream)) continue;
+    const mask = obj.dict.get(key('SMask'));
+    if (mask instanceof PDFRef) refs.add(mask.toString());
+  }
+  return refs;
+}
+
 /** Number of colour channels for the colour spaces that survive a JPEG round trip. */
 function channels(doc: PDFDocument, dict: PDFDict): number | null {
   const cs = dict.lookup(key('ColorSpace'));
@@ -69,12 +88,15 @@ async function recompressImages(
   doc: PDFDocument,
   quality: number,
   maxSide: number,
-  progress: RunContext['progress']
+  progress: RunContext['progress'],
+  minBytes = 12_000
 ): Promise<number> {
   const objects = doc.context.enumerateIndirectObjects();
+  const masks = softMaskRefs(doc);
   let changed = 0;
   for (const [i, [ref, obj]] of objects.entries()) {
     if (!(obj instanceof PDFRawStream)) continue;
+    if (masks.has(ref.toString())) continue;
     const dict = obj.dict;
     if (dict.lookup(key('Subtype')) !== key('Image')) continue;
     if (dict.has(key('ImageMask')) || dict.has(key('Decode')) || dict.has(key('Mask'))) continue;
@@ -82,7 +104,7 @@ async function recompressImages(
     if (!n) continue;
     const width = (dict.lookup(key('Width')) as PDFNumber).asNumber();
     const height = (dict.lookup(key('Height')) as PDFNumber).asNumber();
-    if (obj.contents.length < 12_000) continue;
+    if (obj.contents.length < minBytes) continue;
     // Decoding a huge image at full size can run a phone out of memory.
     if (width * height > 40_000_000) continue;
 
@@ -158,18 +180,23 @@ async function compressToTarget(
     [0.48, 1200],
     [0.36, 900],
     [0.26, 700],
+    [0.2, 560],
+    [0.15, 440],
   ].map(([quality, side], i) => ({
     label: i ? `image quality ${Math.round(quality * 100)}%` : 'lossless clean-up',
     run: async (p) => {
       const doc = await loadPdf(original);
-      const changed = quality ? await recompressImages(doc, quality, side, p) : 0;
+      // The lowest steps also shrink small images, which only matter when every kilobyte counts.
+      const changed = quality ? await recompressImages(doc, quality, side, p, quality < 0.3 ? 3_000 : 12_000) : 0;
       if (options.removeMetadata) removeMetadata(doc);
       return [await doc.save({ useObjectStreams: true }), changed];
     },
   }));
   if (options.allowImages) {
-    for (const [dpi, quality] of [[110, 0.6], [90, 0.5], [72, 0.42], [60, 0.34]]) {
-      steps.push({ label: `pages as images at ${dpi} dpi`, raster: true, run: async (p) => [await rasterize(item.file, p, { dpi, quality }), 0] });
+    for (const [dpi, quality] of [[110, 0.6], [90, 0.5], [72, 0.42], [60, 0.34], [50, 0.28]]) {
+      // Sized as if the page were A4, so oversized pages do not produce oversized images.
+      const maxSide = Math.round(dpi * 11.7);
+      steps.push({ label: `pages as images at ${dpi} dpi`, raster: true, run: async (p) => [await rasterize(item.file, p, { dpi, quality, maxSide }), 0] });
     }
   }
   let best = { bytes: original, rasterized: false, images: 0 };
