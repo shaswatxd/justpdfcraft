@@ -1,4 +1,4 @@
-import { PDFDocument, degrees, rgb } from 'pdf-lib';
+import { PDFDocument, PDFName, degrees, rgb } from 'pdf-lib';
 import type { Engine, Output } from '../lib/types';
 import { baseName, pdfOutput } from '../lib/files';
 import { loadPdf, PAGE_SIZES, parsePageRanges, pickPages } from '../lib/pdf';
@@ -7,9 +7,12 @@ const turn = (current: number, extra: number) => degrees((((current + extra) % 3
 
 export const merge: Engine = async ({ files, options, progress }) => {
   const out = await PDFDocument.create();
+  const lost = new Set<string>();
   for (const [i, item] of files.entries()) {
     progress((i / files.length) * 90, `Adding ${item.name}`);
     const src = await loadPdf(item.file);
+    if (src.catalog.has(PDFName.of('AcroForm'))) lost.add('Form fields still show what was typed, but can no longer be edited.');
+    if (src.catalog.has(PDFName.of('Outlines'))) lost.add('Bookmarks from the original files are not carried over.');
     const pages = await out.copyPages(src, src.getPageIndices());
     for (const page of pages) {
       if (item.rotation) page.setRotation(turn(page.getRotation().angle, item.rotation));
@@ -23,6 +26,7 @@ export const merge: Engine = async ({ files, options, progress }) => {
   }
   return {
     outputs: [pdfOutput(await out.save(), 'merged.pdf')],
+    note: lost.size ? [...lost].join(' ') : undefined,
     stats: [
       { label: 'Files merged', value: String(files.length) },
       { label: 'Total pages', value: String(out.getPageCount()) },
@@ -203,6 +207,7 @@ export const crop: Engine = async ({ files, options }) => {
   const [item] = files;
   const doc = await loadPdf(item.file);
   const targets = parsePageRanges(options.pages || 'all', doc.getPageCount());
+  if (!targets.length) throw new Error('No pages matched your selection.');
   for (const i of targets) {
     const page = doc.getPage(i);
     const box = page.getCropBox();

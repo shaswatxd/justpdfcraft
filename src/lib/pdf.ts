@@ -67,6 +67,10 @@ export function parsePageRanges(input: string, total: number): number[] {
     } else {
       throw new Error(`"${part}" is not a valid page or range. Use for example 1-3, 5, 8-.`);
     }
+    if (Math.max(from, to) < 1) throw new Error(`"${part}" has no pages. Pages start at 1.`);
+    if (Math.min(from, to) > total || (range && !range[2] && from > total)) {
+      throw new Error(`"${part}" is past the end. This file has ${total} page${total === 1 ? '' : 's'}.`);
+    }
     // Clamp so that a typo like 1-999999999 stays cheap.
     const clamp = (n: number) => Math.min(Math.max(n, 0), total + 1);
     const step = from <= to ? 1 : -1;

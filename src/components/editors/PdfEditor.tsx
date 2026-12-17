@@ -387,6 +387,17 @@ export default function PdfEditor({
           </span>
         </div>
 
+        {(mode === 'whiteout' || current?.type === 'whiteout') && (
+          <p role="note" className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">
+            Whiteout only covers what is underneath. The text stays in the file and can still be copied or searched. To delete
+            it for good, use{' '}
+            <a href="/redact-pdf" target="_blank" rel="noopener" className="font-semibold text-brand-text underline">
+              Redact PDF
+            </a>
+            .
+          </p>
+        )}
+
         {kind === 'redact' && (
           <form
             className="flex flex-wrap items-center gap-2"
