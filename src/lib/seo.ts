@@ -60,6 +60,7 @@ const LIMITS: Record<string, string> = {
   'redact-pdf': 'Pages with redactions are rebuilt as images, so the hidden content is permanently removed. Review every page before sharing.',
   'unlock-pdf': 'You need the password. This tool does not guess or crack passwords.',
   'protect-pdf': 'The password cannot be recovered, so keep it somewhere safe.',
+  'letterhead-pdf': 'The letterhead must be a PDF. If you have it as a picture, turn it into a PDF with Images to PDF first.',
   'crop-pdf': 'Cropping hides the margins but keeps that content inside the file. Use Redact PDF to delete content.',
   'edit-pdf': 'You can add content and cover existing content. Rewriting the original text of a PDF is not supported.',
 };

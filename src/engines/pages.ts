@@ -1,19 +1,42 @@
-import { PDFDocument, PDFName, degrees, rgb } from 'pdf-lib';
+import { PDFDocument, PDFHexString, PDFName, degrees, rgb } from 'pdf-lib';
 import type { Engine, Output } from '../lib/types';
 import { baseName, pdfOutput } from '../lib/files';
 import { loadPdf, PAGE_SIZES, parsePageRanges, pickPages } from '../lib/pdf';
 
 const turn = (current: number, extra: number) => degrees((((current + extra) % 360) + 360) % 360);
 
+/** Adds one top-level bookmark per entry, each opening its page at the top. */
+function addOutline(doc: PDFDocument, entries: { title: string; page: number }[]) {
+  if (!entries.length) return;
+  const ctx = doc.context;
+  const root = ctx.nextRef();
+  const refs = entries.map(() => ctx.nextRef());
+  entries.forEach((entry, i) => {
+    const item: Record<string, any> = {
+      Title: PDFHexString.fromText(entry.title),
+      Parent: root,
+      Dest: [doc.getPage(entry.page).ref, PDFName.of('Fit')],
+    };
+    if (i > 0) item.Prev = refs[i - 1];
+    if (i < refs.length - 1) item.Next = refs[i + 1];
+    ctx.assign(refs[i], ctx.obj(item));
+  });
+  ctx.assign(root, ctx.obj({ Type: 'Outlines', First: refs[0], Last: refs[refs.length - 1], Count: refs.length }));
+  doc.catalog.set(PDFName.of('Outlines'), root);
+  doc.catalog.set(PDFName.of('PageMode'), PDFName.of('UseOutlines'));
+}
+
 export const merge: Engine = async ({ files, options, progress }) => {
   const out = await PDFDocument.create();
   const lost = new Set<string>();
+  const starts: { title: string; page: number }[] = [];
   for (const [i, item] of files.entries()) {
     progress((i / files.length) * 90, `Adding ${item.name}`);
     const src = await loadPdf(item.file);
     if (src.catalog.has(PDFName.of('AcroForm'))) lost.add('Form fields still show what was typed, but can no longer be edited.');
-    if (src.catalog.has(PDFName.of('Outlines'))) lost.add('Bookmarks from the original files are not carried over.');
+    if (src.catalog.has(PDFName.of('Outlines'))) lost.add('Bookmarks inside the original files are not carried over.');
     const pages = await out.copyPages(src, src.getPageIndices());
+    if (pages.length) starts.push({ title: item.name.replace(/\.pdf$/i, ''), page: out.getPageCount() });
     for (const page of pages) {
       if (item.rotation) page.setRotation(turn(page.getRotation().angle, item.rotation));
       out.addPage(page);
@@ -24,6 +47,7 @@ export const merge: Engine = async ({ files, options, progress }) => {
       out.addPage([width, height]);
     }
   }
+  if (options.bookmarks) addOutline(out, starts);
   return {
     outputs: [pdfOutput(await out.save(), 'merged.pdf')],
     note: lost.size ? [...lost].join(' ') : undefined,

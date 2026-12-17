@@ -3,7 +3,7 @@ import {
   FilePlus2, FileSpreadsheet, FileText, FileType, FormInput, GitCompare, Grid2x2, Hash, Images, ImagePlus, Layers,
   LayoutGrid, Lock, Moon, NotebookPen, PanelTop, PenLine, PencilRuler, Presentation, QrCode, RotateCw, Scaling,
   ScanLine, ScanText, Scissors, ShieldCheck, Shuffle, Signature, SquareDashed, Stamp, Tags, Trash2, Unlock,
-  Wrench, ListOrdered,
+  Wrench, ListOrdered, ScrollText,
 } from 'lucide-react';
 import type { CategoryId, Field, Tool } from '../lib/types';
 
@@ -58,7 +58,10 @@ export const TOOLS: Tool[] = [
     id: 'merge-pdf', title: 'Merge PDF', category: 'organize', icon: Combine, badge: 'Popular',
     description: 'Combine several PDFs into one, in exactly the order you want.',
     keywords: 'join combine append jodo', accept: PDF, multiple: true, minFiles: 2, action: 'Merge files',
-    fields: [{ key: 'padToEven', label: 'Start each file on a new sheet (duplex)', type: 'toggle', default: false }],
+    fields: [
+      { key: 'bookmarks', label: 'Add a bookmark for each file', type: 'toggle', default: true, help: 'Lets readers jump to each file from the bookmarks panel.' },
+      { key: 'padToEven', label: 'Start each file on a new sheet (duplex)', type: 'toggle', default: false },
+    ],
     load: async () => (await import('../engines/pages')).merge,
   },
   {
@@ -460,6 +463,26 @@ export const TOOLS: Tool[] = [
       { key: 'size', label: 'Text size', type: 'slider', default: 10, min: 6, max: 20, suffix: 'pt' },
     ],
     load: async () => (await import('../engines/stamp')).bates,
+  },
+  {
+    id: 'letterhead-pdf', title: 'Add Letterhead', category: 'edit', icon: ScrollText, badge: 'New',
+    description: 'Put your letterhead behind every page of a letter, invoice or report.',
+    keywords: 'letter head background stationery overlay template company',
+    accept: PDF, preview: true, action: 'Add letterhead',
+    fields: [
+      {
+        key: 'layer', label: 'Place it', type: 'segmented', default: 'behind',
+        choices: opts(['behind', 'Behind the content'], ['front', 'On top of the content']),
+      },
+      {
+        key: 'fit', label: 'Size', type: 'segmented', default: 'stretch',
+        choices: opts(['stretch', 'Fill the page'], ['width', 'Fit the width']),
+      },
+      { key: 'secondPage', label: 'Use letterhead page 2 after the first page', type: 'toggle', default: false, help: 'For letterheads with a simpler continuation sheet.' },
+      pagesField(),
+    ],
+    validate: (_o, _f, d) => (d?.letterhead ? null : 'Choose your letterhead PDF.'),
+    load: async () => (await import('../engines/stamp')).letterhead,
   },
   {
     id: 'qr-stamp', title: 'Add QR Code', category: 'edit', icon: QrCode, badge: 'New',
