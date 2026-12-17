@@ -9,6 +9,7 @@ import type { PdfDoc } from '../../lib/pdfjs';
 import { renderPage } from '../../lib/pdfjs';
 import { canvasToBlob, imageToCanvas } from '../../lib/canvas';
 import { usePdfDoc } from '../workspace/pdfView';
+import { matchRanges, PATTERNS } from '../../lib/textSearch';
 import { SignaturePad } from './SignaturePad';
 
 type Mode = 'select' | 'text' | 'draw' | 'highlight' | 'rect' | 'whiteout' | 'redact';
@@ -27,10 +28,9 @@ const MODES: Record<Mode, { icon: typeof Type; label: string }> = {
   redact: { icon: EyeOff, label: 'Mark area' },
 };
 
-/** Boxes around every occurrence of a phrase, estimated from the text layout. */
-async function findText(doc: PdfDoc, query: string): Promise<Annotation[]> {
+/** Boxes around every occurrence of a phrase or pattern, estimated from the text layout. */
+async function findText(doc: PdfDoc, query: string | RegExp): Promise<Annotation[]> {
   const found: Annotation[] = [];
-  const needle = query.toLowerCase();
   const ctx = document.createElement('canvas').getContext('2d')!;
   ctx.font = '100px Helvetica, Arial, sans-serif';
   for (let n = 1; n <= doc.numPages; n++) {
@@ -44,11 +44,10 @@ async function findText(doc: PdfDoc, query: string): Promise<Annotation[]> {
       text += item.str + (item.hasEOL ? ' ' : '');
       return { item, start, end: start + item.str.length };
     });
-    const lower = text.toLowerCase();
-    for (let at = lower.indexOf(needle); at >= 0; at = lower.indexOf(needle, at + needle.length)) {
+    for (const [at, stop] of matchRanges(text, query)) {
       for (const { item, start, end } of spans) {
         const from = Math.max(at, start);
-        const to = Math.min(at + needle.length, end);
+        const to = Math.min(stop, end);
         if (from >= to) continue;
         const full = ctx.measureText(item.str).width || 1;
         const a = (ctx.measureText(item.str.slice(0, from - start)).width / full) * item.width;
@@ -413,6 +412,28 @@ export default function PdfEditor({
             <input className="input max-w-xs py-1.5" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find text to redact (name, number…)" aria-label="Find text to redact" />
             <button className="btn-secondary px-3 py-1.5 text-xs"><Search size={14} /> Mark all matches</button>
             {redactCount > 0 && <span className="text-xs font-semibold text-muted">{redactCount} marked</span>}
+            <span className="flex w-full flex-wrap items-center gap-1.5 text-xs font-semibold text-muted">
+              Find all:
+              {PATTERNS.map(({ label, regex }) => (
+                <button
+                  key={label}
+                  type="button"
+                  className="btn-secondary px-2.5 py-1 text-xs"
+                  onClick={async () => {
+                    setMessage(`Searching for ${label.toLowerCase()}…`);
+                    const found = await findText(doc, regex);
+                    if (found.length) commit([...annotations, ...found]);
+                    setMessage(
+                      found.length
+                        ? `Marked ${found.length} area(s) for ${label.toLowerCase()}. Check every page, as unusual formats can be missed.`
+                        : `No ${label.toLowerCase()} found in the text. Scanned pages have no searchable text: draw boxes instead.`
+                    );
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </span>
           </form>
         )}
 

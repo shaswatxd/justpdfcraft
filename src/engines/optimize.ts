@@ -143,9 +143,70 @@ async function recompressImages(
   return changed;
 }
 
+/** Tries gentler settings first and stops at the first result under the target, so quality drops only as far as needed. */
+async function compressToTarget(
+  item: { file: Blob },
+  original: Uint8Array,
+  options: Record<string, any>,
+  progress: RunContext['progress']
+): Promise<{ bytes: Uint8Array; reached: boolean; rasterized: boolean; images: number }> {
+  const target = Number(options.targetKb) * 1024;
+  const steps: Array<{ label: string; run: (p: RunContext['progress']) => Promise<[Uint8Array, number]>; raster?: boolean }> = [
+    [0, 0],
+    [0.74, 2000],
+    [0.6, 1600],
+    [0.48, 1200],
+    [0.36, 900],
+    [0.26, 700],
+  ].map(([quality, side], i) => ({
+    label: i ? `image quality ${Math.round(quality * 100)}%` : 'lossless clean-up',
+    run: async (p) => {
+      const doc = await loadPdf(original);
+      const changed = quality ? await recompressImages(doc, quality, side, p) : 0;
+      if (options.removeMetadata) removeMetadata(doc);
+      return [await doc.save({ useObjectStreams: true }), changed];
+    },
+  }));
+  if (options.allowImages) {
+    for (const [dpi, quality] of [[110, 0.6], [90, 0.5], [72, 0.42], [60, 0.34]]) {
+      steps.push({ label: `pages as images at ${dpi} dpi`, raster: true, run: async (p) => [await rasterize(item.file, p, { dpi, quality }), 0] });
+    }
+  }
+  let best = { bytes: original, rasterized: false, images: 0 };
+  for (const [i, step] of steps.entries()) {
+    const base = (i / steps.length) * 95;
+    progress(base, `Trying ${step.label}`);
+    const [bytes, images] = await step.run((pct, text) => progress(base + (pct / 100) * (95 / steps.length), text));
+    if (bytes.length < best.bytes.length) best = { bytes, rasterized: !!step.raster, images };
+    if (best.bytes.length <= target) return { ...best, reached: true };
+  }
+  return { ...best, reached: false };
+}
+
 export const compress: Engine = async ({ files, options, progress }) => {
   const [item] = files;
   const original = new Uint8Array(await item.file.arrayBuffer());
+  if (options.level === 'target') {
+    const { bytes, reached, rasterized, images } = await compressToTarget(item, original, options, progress);
+    const saved = Math.round((1 - bytes.length / original.length) * 100);
+    const goal = `${Number(options.targetKb)} KB`;
+    const notes = [
+      reached
+        ? `The file is now under ${goal}.`
+        : `This file could not be brought under ${goal}. You get the smallest version found.${options.allowImages ? '' : ' Allow turning pages into images to go further.'}`,
+    ];
+    if (rasterized) notes.push('Pages were converted to images, so text can no longer be selected.');
+    return {
+      outputs: [pdfOutput(bytes, `${baseName(item.name)}_compressed.pdf`)],
+      note: notes.join(' '),
+      stats: [
+        { label: 'Before', value: formatBytes(original.length) },
+        { label: 'After', value: formatBytes(bytes.length) },
+        { label: 'Saved', value: `${saved}%` },
+        ...(images ? [{ label: 'Images optimised', value: String(images) }] : []),
+      ],
+    };
+  }
   let bytes: Uint8Array;
   let images = 0;
 
