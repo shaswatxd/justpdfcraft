@@ -38,7 +38,9 @@ export const pdfToImages: Engine = async ({ files, options, progress }) => {
       const canvas = await renderPage(doc, i + 1, { scale: Number(options.dpi) / 72 });
       const blob = await canvasToBlob(canvas, mime, Number(options.quality) / 100);
       releaseCanvas(canvas);
-      outputs.push({ name: `${baseName(item.name)}_page_${String(i + 1).padStart(3, '0')}.${ext}`, blob });
+      // Browsers without a WebP encoder quietly return PNG; name the file for what it is.
+      const actual = blob.type === mime ? ext : blob.type === 'image/png' ? 'png' : ext;
+      outputs.push({ name: `${baseName(item.name)}_page_${String(i + 1).padStart(3, '0')}.${actual}`, blob });
     }
     return { outputs, stats: [{ label: 'Images', value: String(outputs.length) }] };
   });
@@ -131,8 +133,11 @@ export const pdfToExcel: Engine = async ({ files, options, progress }) => {
           let col = 0;
           for (let c = 0; c < anchors.length; c++) if (seg.x >= anchors[c] - 9) col = c;
           while (row[col] !== undefined) col++;
+          // Commas count only as thousands separators ("1,234.5"); "12,5" or "1.234,56" stay text.
+          const plain = /^-?(0|[1-9]\d{0,14})(\.\d+)?$/.test(seg.text);
+          const grouped = /^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(seg.text);
           const numeric = seg.text.replace(/,/g, '');
-          const isNumber = options.numbers && /^-?(0|[1-9]\d{0,14})(\.\d+)?$/.test(numeric) && /^-?[\d,.]+$/.test(seg.text);
+          const isNumber = options.numbers && (plain || grouped);
           row[col] = isNumber ? Number(numeric) : seg.text;
         }
         return Array.from(row, (v) => v ?? '');
@@ -285,7 +290,11 @@ export const extractImages: Engine = async ({ files, options, progress }) => {
           if (seen.has(arg)) continue;
           seen.add(arg);
           const store = arg.startsWith('g_') ? page.commonObjs : page.objs;
-          image = await new Promise((resolve) => store.get(arg, resolve));
+          // Give up on an image that never finishes decoding instead of hanging the tool.
+          image = await Promise.race([
+            new Promise((resolve) => store.get(arg, resolve)),
+            new Promise((resolve) => setTimeout(() => resolve(null), 15_000)),
+          ]);
         }
         if (!image || image.width < minSide || image.height < minSide) continue;
         const canvas = document.createElement('canvas');
@@ -321,6 +330,7 @@ export const extractImages: Engine = async ({ files, options, progress }) => {
         });
         releaseCanvas(canvas);
       }
+      page.cleanup();
     }
     if (!outputs.length) throw new Error('No embedded images of that size were found.');
     return { outputs, stats: [{ label: 'Images found', value: String(outputs.length) }] };

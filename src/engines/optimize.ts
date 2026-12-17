@@ -83,6 +83,8 @@ async function recompressImages(
     const width = (dict.lookup(key('Width')) as PDFNumber).asNumber();
     const height = (dict.lookup(key('Height')) as PDFNumber).asNumber();
     if (obj.contents.length < 12_000) continue;
+    // Decoding a huge image at full size can run a phone out of memory.
+    if (width * height > 40_000_000) continue;
 
     let filter: any = dict.lookup(key('Filter'));
     if (filter instanceof PDFArray && filter.size() === 1) filter = filter.lookup(0);
@@ -91,7 +93,10 @@ async function recompressImages(
     let bitmap: ImageBitmap | null = null;
     try {
       if (filter === key('DCTDecode')) {
-        bitmap = await createImageBitmap(new Blob([obj.contents as BlobPart], { type: 'image/jpeg' }));
+        // PDF ignores EXIF orientation, so the browser must not apply it either.
+        bitmap = await createImageBitmap(new Blob([obj.contents as BlobPart], { type: 'image/jpeg' }), {
+          imageOrientation: 'none',
+        } as ImageBitmapOptions);
       } else if (
         filter === key('FlateDecode') &&
         !dict.has(key('DecodeParms')) &&
@@ -246,7 +251,10 @@ export const invert: Engine = async ({ files, options, progress }) => {
         popGraphicsState(),
       ])
     );
-    (page.node.Contents() as PDFArray).insert(0, paper);
+    const contents = page.node.Contents();
+    // Blank pages (such as the ones Merge and Organize add) have no content array yet.
+    if (contents instanceof PDFArray) contents.insert(0, paper);
+    else page.node.set(PDFName.of('Contents'), doc.context.obj([paper]));
     page.drawRectangle({ ...area, color: rgb(1, 1, 1), blendMode: BlendMode.Difference });
     const tint = { dark: '#ffffff', sepia: '#f2e2c4', green: '#cfeed8' }[options.theme as string] ?? '#ffffff';
     if (tint !== '#ffffff') page.drawRectangle({ ...area, color: color(tint), blendMode: BlendMode.Multiply });
@@ -294,7 +302,9 @@ export const removeBlank: Engine = async ({ files, options, progress }) => {
   try {
     for (let i = 1; i <= view.doc.numPages; i++) {
       progress((i / view.doc.numPages) * 90, `Checking page ${i}`);
-      const text = await (await view.doc.getPage(i)).getTextContent();
+      const page = await view.doc.getPage(i);
+      const text = await page.getTextContent();
+      page.cleanup();
       if (text.items.some((t: any) => t.str?.trim())) {
         keep.push(i - 1);
         continue;

@@ -1,18 +1,28 @@
-import { PDFDocument, rgb } from 'pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFObject, PDFRef, PDFStream, rgb } from 'pdf-lib';
 
-/** Loads a document for editing. Encrypted files are rejected because editing them corrupts output. */
+/**
+ * Loads a document for editing. Files that only restrict printing or copying (no open password)
+ * are decrypted first; files that need a password to open are sent to Unlock.
+ */
 export async function loadPdf(source: Blob | ArrayBuffer | Uint8Array): Promise<PDFDocument> {
   const bytes = source instanceof Blob ? await source.arrayBuffer() : source;
+  let encrypted = false;
   try {
     const doc = await PDFDocument.load(bytes, { updateMetadata: false });
     doc.getPageCount();
     return doc;
   } catch (err: any) {
-    if (/encrypted/i.test(err?.message ?? '')) {
-      throw new Error('This PDF is password protected. Use "Unlock PDF" first.');
-    }
-    throw new Error('This file could not be read as a PDF. It may be damaged: try "Repair PDF".');
+    encrypted = /encrypted/i.test(err?.message ?? '');
+    if (!encrypted) throw new Error('This file could not be read as a PDF. It may be damaged: try "Repair PDF".');
   }
+  const { decrypt } = await import('./decrypt');
+  let open: Uint8Array;
+  try {
+    open = await decrypt(new Uint8Array(bytes), '');
+  } catch {
+    throw new Error('This PDF is password protected. Use "Unlock PDF" first.');
+  }
+  return PDFDocument.load(open, { updateMetadata: false });
 }
 
 export function color(hex: string) {
@@ -78,10 +88,69 @@ export function formatPageRanges(indices: number[]): string {
   return parts.join(', ');
 }
 
-/** Builds a new document holding the given pages of the source. */
+/** Builds a new document holding the given pages of the source, and nothing from the other pages. */
 export async function pickPages(source: PDFDocument, indices: number[]): Promise<Uint8Array> {
   const out = await PDFDocument.create();
   const pages = await out.copyPages(source, indices);
   pages.forEach((p) => out.addPage(p));
+  // Links to pages that were left out make pdf-lib copy those pages too, hidden but readable.
+  const kept = new Set(pages.map((p) => p.ref));
+  for (const page of pages) dropLinksOutside(page.node, kept);
+  dropUnreachable(out);
   return out.save();
+}
+
+const name = (n: string) => PDFName.of(n);
+
+/** First element of an explicit destination, if it points to a page object. */
+function destinationPage(dest: PDFObject | undefined, doc: { lookup: (o: PDFObject) => PDFObject | undefined }) {
+  const array = dest instanceof PDFRef ? doc.lookup(dest) : dest;
+  if (!(array instanceof PDFArray) || !array.size()) return undefined;
+  const target = array.get(0);
+  return target instanceof PDFRef ? target : undefined;
+}
+
+function dropLinksOutside(page: PDFDict, kept: Set<PDFRef>) {
+  const context = page.context;
+  const annots = page.lookupMaybe(name('Annots'), PDFArray);
+  if (!annots) return;
+  const lookup = (o: PDFObject) => context.lookup(o);
+  for (let i = annots.size() - 1; i >= 0; i--) {
+    const annot = annots.lookup(i);
+    if (!(annot instanceof PDFDict)) continue;
+    const dest = destinationPage(annot.get(name('Dest')), { lookup });
+    if (dest && !kept.has(dest)) annot.delete(name('Dest'));
+    const action = annot.lookupMaybe(name('A'), PDFDict);
+    if (action && action.get(name('S')) === name('GoTo')) {
+      const target = destinationPage(action.get(name('D')), { lookup });
+      if (target && !kept.has(target)) annot.delete(name('A'));
+    }
+  }
+}
+
+/** Deletes every object that nothing in the document refers to any more. */
+export function dropUnreachable(doc: PDFDocument): void {
+  const { context } = doc;
+  const seen = new Set<string>();
+  const stack: PDFObject[] = [];
+  const { Root, Info, Encrypt } = context.trailerInfo;
+  for (const start of [Root, Info, Encrypt]) if (start) stack.push(start);
+  while (stack.length) {
+    const obj = stack.pop()!;
+    if (obj instanceof PDFRef) {
+      if (seen.has(obj.tag)) continue;
+      seen.add(obj.tag);
+      const target = context.lookup(obj);
+      if (target) stack.push(target);
+    } else if (obj instanceof PDFStream) {
+      stack.push(obj.dict);
+    } else if (obj instanceof PDFDict) {
+      for (const [, value] of obj.entries()) stack.push(value);
+    } else if (obj instanceof PDFArray) {
+      for (const value of obj.asArray()) stack.push(value);
+    }
+  }
+  for (const [ref] of context.enumerateIndirectObjects()) {
+    if (!seen.has(ref.tag)) context.delete(ref);
+  }
 }

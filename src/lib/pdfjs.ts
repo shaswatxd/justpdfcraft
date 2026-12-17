@@ -61,6 +61,11 @@ export async function renderPage(
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.floor(viewport.width));
   canvas.height = Math.max(1, Math.floor(viewport.height));
-  await page.render({ canvas, viewport }).promise;
+  try {
+    await page.render({ canvas, viewport }).promise;
+  } finally {
+    // Frees decoded images and fonts of this page; long documents otherwise pile them up.
+    page.cleanup();
+  }
   return canvas;
 }

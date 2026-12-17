@@ -1,5 +1,5 @@
 /** Engines driven by interactive workspaces: editor, redaction, forms and comparison. */
-import { BlendMode, LineCapStyle, PDFDict, PDFDocument, PDFName, PDFPage, degrees } from 'pdf-lib';
+import { BlendMode, LineCapStyle, PDFArray, PDFDict, PDFDocument, PDFImage, PDFName, PDFPage, degrees } from 'pdf-lib';
 import type { Engine, RunContext } from '../lib/types';
 import type { Annotation } from '../lib/annotations';
 import { baseName, pdfOutput } from '../lib/files';
@@ -12,7 +12,9 @@ import { comparePage, diffWords } from '../lib/compare';
 type View = { width: number; height: number; rotation: number; toPdf: (x: number, y: number) => number[] };
 
 /** Draws one annotation. Annotation coordinates are fractions of the displayed page. */
-async function drawAnnotation(doc: PDFDocument, kit: TextKit, page: PDFPage, view: View, a: Annotation) {
+type ImageCache = Map<string, Promise<PDFImage>>;
+
+async function drawAnnotation(doc: PDFDocument, kit: TextKit, page: PDFPage, view: View, a: Annotation, images: ImageCache) {
   const at = (fx: number, fy: number) => {
     const [x, y] = view.toPdf(fx * view.width, fy * view.height);
     return { x, y };
@@ -47,7 +49,9 @@ async function drawAnnotation(doc: PDFDocument, kit: TextKit, page: PDFPage, vie
   }
   const box = { ...at(a.x, a.y + a.h), width: a.w * view.width, height: a.h * view.height, rotate };
   if (a.type === 'image') {
-    const image = await doc.embedPng(a.src);
+    // One copy of the picture, however many pages it is placed on.
+    if (!images.has(a.src)) images.set(a.src, doc.embedPng(a.src));
+    const image = await images.get(a.src)!;
     page.drawImage(image, box);
   } else if (a.type === 'highlight') {
     page.drawRectangle({ ...box, color: color(a.color), blendMode: BlendMode.Multiply });
@@ -62,6 +66,7 @@ async function applyAnnotations(file: Blob, annotations: Annotation[], progress:
   const doc = await loadPdf(file);
   const kit = await createTextKit(doc);
   const view = await openPdf(file);
+  const images: ImageCache = new Map();
   try {
     for (const [n, a] of annotations.entries()) {
       progress((n / annotations.length) * 90, 'Applying your changes');
@@ -81,7 +86,8 @@ async function applyAnnotations(file: Blob, annotations: Annotation[], progress:
             rotation: source.rotate,
             toPdf: (x, y) => viewport.convertToPdfPoint(x, y),
           },
-          a
+          a,
+          images
         );
       }
     }
@@ -205,19 +211,28 @@ export const fillForm: Engine = async ({ files, data, options }) => {
       if (value) field.select(String(value));
     }
   }
-  // Scripts the built-in fonts cannot encode are drawn directly onto the page.
+  // Scripts the built-in fonts cannot encode are drawn directly onto the page, after flattening
+  // so that the field's own background does not cover them.
+  const pages = doc.getPages();
+  const pageOf = (widget: PDFDict) => {
+    const ref = doc.context.getObjectRef(widget);
+    const owner = pages.find((p) => p.node.lookupMaybe(PDFName.of('Annots'), PDFArray)?.asArray().some((a) => a === ref));
+    return owner ?? pages.find((p) => p.ref === widget.get(PDFName.of('P'))) ?? pages[0];
+  };
+  const drawn: { page: PDFPage; text: string; rect: { x: number; y: number; width: number; height: number } }[] = [];
   for (const { field, text } of images) {
     const target = form.getTextField(field);
     target.setText('');
     for (const widget of target.acroField.getWidgets()) {
-      const rect = widget.getRectangle();
-      const page = doc.getPages().find((p) => p.ref === widget.P()) ?? doc.getPage(0);
-      const size = Math.min(12, rect.height * 0.7);
-      await kit.draw(page, text, { x: rect.x + 2, y: rect.y + (rect.height - size) / 2 + 2, size });
+      drawn.push({ page: pageOf(widget.dict), text, rect: widget.getRectangle() });
     }
   }
   const mustFlatten = options.flatten || images.length > 0;
   if (mustFlatten) form.flatten();
+  for (const { page, text, rect } of drawn) {
+    const size = Math.min(12, rect.height * 0.7);
+    await kit.draw(page, text, { x: rect.x + 2, y: rect.y + (rect.height - size) / 2 + 2, size });
+  }
   return {
     outputs: [pdfOutput(await doc.save(), `${baseName(item.name)}_filled.pdf`)],
     note: images.length && !options.flatten ? 'The form was flattened so that non-Latin text displays correctly.' : undefined,
@@ -233,15 +248,18 @@ export const compare: Engine = async ({ files, progress }) => {
   try {
     const total = Math.max(first.doc.numPages, second.doc.numPages);
     const rows: { page: number; percent: number; added: string; removed: string }[] = [];
-    const visuals: HTMLCanvasElement[] = [];
+    // Overlays are kept as JPEG bytes, not canvases, so long documents fit in phone memory.
+    const visuals: Uint8Array[] = [];
     for (let i = 1; i <= total; i++) {
       progress((i / total) * 88, `Comparing page ${i} of ${total}`);
       const result = await comparePage(first.doc, second.doc, i, 900);
+      for (const c of [result.original, result.revised]) if (c) releaseCanvas(c);
       const words = diffWords(result.textA, result.textB);
       if (result.percent > 0 || words.added.length || words.removed.length) {
         rows.push({ page: i, percent: result.percent, added: words.added.join(' '), removed: words.removed.join(' ') });
-        visuals.push(result.overlay);
-      } else releaseCanvas(result.overlay);
+        visuals.push(await canvasToBytes(result.overlay, 'image/jpeg', 0.85));
+      }
+      releaseCanvas(result.overlay);
     }
 
     let page = report.addPage([595.28, 841.89]);
@@ -268,9 +286,8 @@ export const compare: Engine = async ({ files, progress }) => {
       if (r.removed) await write(`Removed: ${cut(r.removed)}`, 9, false, '#b42318');
       if (r.added) await write(`Added: ${cut(r.added)}`, 9, false, '#067647');
     }
-    for (const [i, canvas] of visuals.entries()) {
-      const jpg = await report.embedJpg(await canvasToBytes(canvas, 'image/jpeg', 0.85));
-      releaseCanvas(canvas);
+    for (const [i, bytes] of visuals.entries()) {
+      const jpg = await report.embedJpg(bytes);
       const p = report.addPage([595.28, 841.89]);
       const scale = Math.min(515 / jpg.width, 760 / jpg.height);
       await kit.draw(p, `Page ${rows[i].page}: changed areas in red`, { x: 40, y: 810, size: 11, bold: true });

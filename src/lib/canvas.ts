@@ -18,6 +18,8 @@ export function releaseCanvas(canvas: HTMLCanvasElement): void {
   canvas.height = 0;
 }
 
+const MAX_IMAGE_PIXELS = 16_000_000;
+
 /** Decodes any browser-supported image, honouring EXIF orientation. */
 export async function imageToCanvas(blob: Blob): Promise<HTMLCanvasElement> {
   let bitmap: ImageBitmap;
@@ -26,10 +28,14 @@ export async function imageToCanvas(blob: Blob): Promise<HTMLCanvasElement> {
   } catch {
     throw new Error('One of the images could not be decoded. HEIC and TIFF are not supported by this browser.');
   }
+  // iPhones refuse canvases much above 16 megapixels, so very large photos are scaled down.
+  const scale = Math.min(1, Math.sqrt(MAX_IMAGE_PIXELS / (bitmap.width * bitmap.height)));
   const canvas = document.createElement('canvas');
-  canvas.width = bitmap.width;
-  canvas.height = bitmap.height;
-  canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   return canvas;
 }
