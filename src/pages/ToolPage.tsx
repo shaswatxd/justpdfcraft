@@ -333,6 +333,12 @@ export default function ToolPage({ tool }: { tool: Tool }) {
                 <input id="wm-image" type="file" accept="image/*" className="input" onChange={(e) => setData({ image: e.target.files?.[0] })} />
               </div>
             )}
+            {tool.id === 'letterhead-pdf' && (
+              <div className="mt-4">
+                <label className="label" htmlFor="lh-file">Letterhead PDF</label>
+                <input id="lh-file" type="file" accept=".pdf,application/pdf" className="input" onChange={(e) => setData({ letterhead: e.target.files?.[0] })} />
+              </div>
+            )}
             {camera === false && tool.camera && (
               <button className="btn-secondary mt-4 w-full" onClick={() => setCamera(true)}>Scan more with camera</button>
             )}

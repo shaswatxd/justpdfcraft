@@ -1,4 +1,4 @@
-import { PDFDocument, PDFPage, degrees } from 'pdf-lib';
+import { PDFArray, PDFDocument, PDFPage, degrees } from 'pdf-lib';
 import type { Engine, RunContext } from '../lib/types';
 import { baseName, pdfOutput } from '../lib/files';
 import { loadPdf, parsePageRanges } from '../lib/pdf';
@@ -234,4 +234,35 @@ export const qrStamp: Engine = async ({ files, options, progress }) => {
     }
   });
   return { outputs: [pdfOutput(await doc.save(), `${baseName(item.name)}_qr.pdf`)] };
+};
+
+/** Moves the stream pdf-lib just appended to the front, so it is painted under the existing content. */
+function sendLastToBack(page: PDFPage) {
+  const contents = page.node.Contents();
+  if (!(contents instanceof PDFArray) || contents.size() < 2) return;
+  const last = contents.get(contents.size() - 1);
+  contents.remove(contents.size() - 1);
+  contents.insert(0, last);
+}
+
+export const letterhead: Engine = async ({ files, options, data, progress }) => {
+  const [item] = files;
+  if (!data?.letterhead) throw new Error('Choose your letterhead PDF in the options panel.');
+  const doc = await loadPdf(item.file);
+  const design = await loadPdf(data.letterhead);
+  const later = options.secondPage && design.getPageCount() > 1;
+  const [first, rest] = await doc.embedPdf(design, later ? [0, 1] : [0]);
+  const behind = options.layer !== 'front';
+  await eachPage(doc, options.pages, progress, async (page, index) => {
+    const art = index > 0 && rest ? rest : first;
+    const f = frame(page);
+    // Stretch to the page, or keep the design's shape and pin it to the top.
+    const height = options.fit === 'width' ? (art.height * f.width) / art.width : f.height;
+    page.drawPage(art, { ...f.map(0, f.height - height), width: f.width, height, rotate: degrees(f.angle) });
+    if (behind) sendLastToBack(page);
+  });
+  return {
+    outputs: [pdfOutput(await doc.save(), `${baseName(item.name)}_letterhead.pdf`)],
+    note: behind ? 'If a page hides the letterhead, its content has a solid background. Choose "On top of the content" instead.' : undefined,
+  };
 };
