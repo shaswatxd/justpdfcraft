@@ -10,10 +10,11 @@ export function PagePicker({ file, value, onChange }: { file: Blob; value: strin
   if (!doc) return <p className="card p-10 text-center text-sm text-muted">Reading pages…</p>;
 
   let selected: number[] = [];
+  let problem = '';
   try {
     selected = parsePageRanges(value, doc.numPages);
-  } catch {
-    /* the user is still typing */
+  } catch (e) {
+    problem = (e as Error).message;
   }
   const set = new Set(selected);
 
@@ -47,9 +48,15 @@ export function PagePicker({ file, value, onChange }: { file: Blob; value: strin
             {label}
           </button>
         ))}
-        <span className="ml-auto text-xs font-semibold text-muted">
-          {set.size} of {doc.numPages} selected. Shift and click selects a range.
-        </span>
+        {problem ? (
+          <span role="status" className="ml-auto text-xs font-semibold text-danger">
+            {problem}
+          </span>
+        ) : (
+          <span className="ml-auto text-xs font-semibold text-muted">
+            {set.size} of {doc.numPages} selected. Shift and click selects a range.
+          </span>
+        )}
       </div>
       <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-6">
         {all.map((i) => (

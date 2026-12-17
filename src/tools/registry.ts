@@ -241,7 +241,7 @@ export const TOOLS: Tool[] = [
   },
   {
     id: 'scan-to-pdf', title: 'Scan to PDF', category: 'convert-to-pdf', icon: ScanLine,
-    description: 'Capture paper documents with your camera, clean them up and save as PDF.',
+    description: 'Capture paper documents with your camera and save them as one PDF.',
     keywords: 'camera webcam scanner photo document', accept: IMAGES, multiple: true, camera: true, action: 'Create PDF',
     fields: [
       paperField(), orientationField('auto', true),
