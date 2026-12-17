@@ -169,11 +169,18 @@ export const TOOLS: Tool[] = [
           ['light', 'Light', 'Lossless clean-up only'],
           ['recommended', 'Recommended', 'Great quality, smaller images'],
           ['strong', 'Strong', 'Much smaller, softer images'],
-          ['extreme', 'Extreme', 'Pages become images; text not selectable']
+          ['extreme', 'Extreme', 'Pages become images; text not selectable'],
+          ['target', 'Target size', 'Pick a size, e.g. under 200 KB for a form upload']
         ),
+      },
+      { key: 'targetKb', label: 'Make it smaller than', type: 'number', default: 200, min: 10, step: 10, suffix: 'KB', showIf: (o) => o.level === 'target' },
+      {
+        key: 'allowImages', label: 'Turn pages into images if needed', type: 'toggle', default: false,
+        help: 'Reaches much smaller sizes, but text can no longer be selected.', showIf: (o) => o.level === 'target',
       },
       { key: 'removeMetadata', label: 'Remove metadata', type: 'toggle', default: true, showIf: (o) => o.level !== 'extreme' },
     ],
+    validate: (o) => (o.level === 'target' && !(Number(o.targetKb) >= 10) ? 'Type a target size of at least 10 KB.' : null),
     load: async () => (await import('../engines/optimize')).compress,
   },
   {

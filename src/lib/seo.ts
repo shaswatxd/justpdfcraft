@@ -64,16 +64,18 @@ const LIMITS: Record<string, string> = {
   'edit-pdf': 'You can add content and cover existing content. Rewriting the original text of a PDF is not supported.',
 };
 
-function fileWords(tool: Tool): string {
-  if (tool.accept.includes('.pdf') && tool.accept.includes('image/')) return 'PDF or image';
-  if (tool.accept.includes('.pdf')) return 'PDF';
-  if (tool.accept.includes('image/')) return 'images';
-  return `${tool.accept.split(',')[0].slice(1).toUpperCase()} file`;
+function fileWords(tool: Tool, many: boolean): string {
+  const s = many ? 's' : '';
+  if (tool.accept.includes('.pdf') && tool.accept.includes('image/')) return `PDF${s} or image${s}`;
+  if (tool.accept.includes('.pdf')) return `PDF${s}`;
+  if (tool.accept.includes('image/')) return many ? 'images' : 'image';
+  return `${tool.accept.split(',')[0].slice(1).toUpperCase()} file${s}`;
 }
 
 export function toolGuide(tool: Tool): { steps: string[]; faq: [string, string][] } {
-  const files = fileWords(tool);
-  const choose = `Choose your ${files}${tool.multiple || tool.batch ? ' files' : ''}, or drag them onto the page.`;
+  const many = Boolean(tool.multiple || tool.batch);
+  const files = fileWords(tool, many);
+  const choose = `Choose your ${files}, or drag ${many ? 'them' : 'it'} onto the page.`;
   const adjust: Record<string, string> = {
     'select-pages': 'Click the pages you want, or type page ranges.',
     organize: 'Drag pages into order, then rotate, duplicate or delete them.',
