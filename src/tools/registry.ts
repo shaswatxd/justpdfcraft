@@ -3,7 +3,7 @@ import {
   FilePlus2, FileSpreadsheet, FileText, FileType, FormInput, GitCompare, Grid2x2, Hash, Images, ImagePlus, Layers,
   LayoutGrid, Lock, Moon, NotebookPen, PanelTop, PenLine, PencilRuler, Presentation, QrCode, RotateCw, Scaling,
   ScanLine, ScanText, Scissors, ShieldCheck, Shuffle, Signature, SquareDashed, Stamp, Tags, Trash2, Unlock,
-  Wrench, ListOrdered, ScrollText,
+  Wrench, ListOrdered, ScrollText, TextCursorInput,
 } from 'lucide-react';
 import type { CategoryId, Field, Tool } from '../lib/types';
 
@@ -251,16 +251,19 @@ export const TOOLS: Tool[] = [
   },
   {
     id: 'scan-to-pdf', title: 'Scan to PDF', category: 'convert-to-pdf', icon: ScanLine,
-    description: 'Capture paper documents with your camera and save them as one PDF.',
+    description: 'Photograph paper documents and get one clean PDF, straightened and trimmed.',
     keywords: 'camera webcam scanner photo document', accept: IMAGES, multiple: true, camera: true, action: 'Create PDF',
     fields: [
+      { key: 'straighten', label: 'Straighten tilted pages', type: 'toggle', default: true },
+      { key: 'autoCrop', label: 'Trim the background around the paper', type: 'toggle', default: true, help: 'Works best with the page on a darker surface.' },
+      { key: 'look', label: 'Look', type: 'segmented', default: 'clean', choices: opts(['color', 'Original colour'], ['clean', 'Clean gray'], ['bw', 'Black & white']) },
       paperField(), orientationField('auto', true),
       { key: 'margin', label: 'Margin', type: 'segmented', default: 'none', choices: opts(['none', 'None'], ['small', 'Small'], ['large', 'Large']) },
       { key: 'quality', label: 'Image quality', type: 'segmented', default: 'balanced', choices: opts(['original', 'Original'], ['balanced', 'Balanced'], ['small', 'Small file']) },
     ],
     load: async () => {
-      const { imagesToPdf } = await import('../engines/toPdf');
-      return (ctx) => imagesToPdf({ ...ctx, options: { pageSize: ctx.options.paper, ...ctx.options } });
+      const { scanToPdf } = await import('../engines/toPdf');
+      return (ctx) => scanToPdf({ ...ctx, options: { pageSize: ctx.options.paper, ...ctx.options } });
     },
   },
   {
@@ -394,8 +397,15 @@ export const TOOLS: Tool[] = [
     description: 'Fill interactive form fields and optionally lock the answers.',
     keywords: 'form acroform application', accept: PDF, workspace: 'forms', action: 'Save filled PDF',
     fields: [{ key: 'flatten', label: 'Lock answers (flatten)', type: 'toggle', default: false }],
-    validate: (_o, _f, d) => (d?.count ? null : 'This PDF has no fillable fields. Use Edit PDF to type on it.'),
+    validate: (_o, _f, d) => (d?.count ? null : 'This PDF has no fillable fields. Add some with Create PDF Form, or type on it with Edit PDF.'),
     load: async () => (await import('../engines/interactive')).fillForm,
+  },
+  {
+    id: 'create-form', title: 'Create PDF Form', category: 'edit', icon: TextCursorInput, badge: 'New',
+    description: 'Turn any PDF into a fillable form with text boxes, checkboxes and dropdowns.',
+    keywords: 'fillable form builder field acroform interactive', accept: PDF, workspace: 'editor', action: 'Create form',
+    validate: (_o, _f, d) => (d?.annotations?.some((a: any) => a.type === 'field') ? null : 'Place at least one field on a page.'),
+    load: async () => (await import('../engines/interactive')).createForm,
   },
   {
     id: 'watermark-pdf', title: 'Watermark', category: 'edit', icon: Stamp,

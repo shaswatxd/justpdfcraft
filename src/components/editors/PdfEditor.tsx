@@ -1,10 +1,10 @@
-/** Visual page editor shared by Edit, Sign and Redact. */
+/** Visual page editor shared by Edit, Sign, Redact and Create Form. */
 import { useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft, ChevronRight, Eraser, Highlighter, ImagePlus, MousePointer2, Pen, Redo2, Search, Signature, Square,
-  Trash2, Type, Undo2, ZoomIn, ZoomOut, EyeOff,
+  Trash2, Type, Undo2, ZoomIn, ZoomOut, EyeOff, TextCursorInput, SquareCheck, SquareChevronDown,
 } from 'lucide-react';
-import type { Annotation } from '../../lib/annotations';
+import type { Annotation, FieldKind } from '../../lib/annotations';
 import type { PdfDoc } from '../../lib/pdfjs';
 import { renderPage } from '../../lib/pdfjs';
 import { canvasToBlob, imageToCanvas } from '../../lib/canvas';
@@ -12,7 +12,7 @@ import { usePdfDoc } from '../workspace/pdfView';
 import { matchRanges, PATTERNS } from '../../lib/textSearch';
 import { SignaturePad } from './SignaturePad';
 
-type Mode = 'select' | 'text' | 'draw' | 'highlight' | 'rect' | 'whiteout' | 'redact';
+type Mode = 'select' | 'text' | 'draw' | 'highlight' | 'rect' | 'whiteout' | 'redact' | 'textField' | 'checkField' | 'dropField';
 type Box = { x: number; y: number; w: number; h: number };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -26,6 +26,16 @@ const MODES: Record<Mode, { icon: typeof Type; label: string }> = {
   rect: { icon: Square, label: 'Box' },
   whiteout: { icon: Eraser, label: 'Whiteout' },
   redact: { icon: EyeOff, label: 'Mark area' },
+  textField: { icon: TextCursorInput, label: 'Text box' },
+  checkField: { icon: SquareCheck, label: 'Checkbox' },
+  dropField: { icon: SquareChevronDown, label: 'Dropdown' },
+};
+
+/** Form field each drawing mode creates, its default name and its size in points when just clicked. */
+const FIELD_MODES: Partial<Record<Mode, { field: FieldKind; name: string; size: [number, number] }>> = {
+  textField: { field: 'text', name: 'Text', size: [180, 22] },
+  checkField: { field: 'checkbox', name: 'Checkbox', size: [14, 14] },
+  dropField: { field: 'dropdown', name: 'Choice', size: [140, 22] },
 };
 
 /** Boxes around every occurrence of a phrase or pattern, estimated from the text layout. */
@@ -91,8 +101,12 @@ export default function PdfEditor({
   data: { annotations?: Annotation[] } | undefined;
   setData: (d: any) => void;
 }) {
-  const kind = toolId === 'redact-pdf' ? 'redact' : toolId === 'sign-pdf' ? 'sign' : 'edit';
-  const modes: Mode[] = kind === 'redact' ? ['select', 'redact'] : kind === 'sign' ? ['select', 'text'] : ['select', 'text', 'draw', 'highlight', 'rect', 'whiteout'];
+  const kind = toolId === 'redact-pdf' ? 'redact' : toolId === 'sign-pdf' ? 'sign' : toolId === 'create-form' ? 'form' : 'edit';
+  const modes: Mode[] =
+    kind === 'redact' ? ['select', 'redact']
+    : kind === 'sign' ? ['select', 'text']
+    : kind === 'form' ? ['select', 'textField', 'checkField', 'dropField']
+    : ['select', 'text', 'draw', 'highlight', 'rect', 'whiteout'];
 
   const annotations = data?.annotations ?? [];
   const { doc, error } = usePdfDoc(file);
@@ -100,7 +114,7 @@ export default function PdfEditor({
   const [view, setView] = useState<{ src: string; width: number; height: number } | null>(null);
   const [zoom, setZoom] = useState(1);
   const [fitWidth, setFitWidth] = useState(600);
-  const [mode, setMode] = useState<Mode>(kind === 'redact' ? 'redact' : 'select');
+  const [mode, setMode] = useState<Mode>(kind === 'redact' ? 'redact' : kind === 'form' ? 'textField' : 'select');
   const [selected, setSelected] = useState<string | null>(null);
   const [colorValue, setColor] = useState(kind === 'edit' ? '#d92d20' : '#111111');
   const [textSize, setTextSize] = useState(14);
@@ -225,8 +239,15 @@ export default function PdfEditor({
     e.currentTarget.setPointerCapture(e.pointerId);
     setSelected(null);
     gesture.current = { kind: 'create', start: at, before: annotations };
+    const fieldMode = FIELD_MODES[mode];
     if (mode === 'draw') setDraft({ id: uid(), page: pageIndex, type: 'draw', points: [at], color: colorValue, size: stroke });
-    else {
+    else if (fieldMode) {
+      const count = annotations.filter((a) => a.type === 'field' && a.field === fieldMode.field).length;
+      setDraft({
+        id: uid(), page: pageIndex, type: 'field', field: fieldMode.field, name: `${fieldMode.name} ${count + 1}`,
+        x: at[0], y: at[1], w: 0, h: 0, ...(fieldMode.field === 'dropdown' ? { choices: 'Option 1\nOption 2' } : {}),
+      });
+    } else {
       const base = { id: uid(), page: pageIndex, x: at[0], y: at[1], w: 0, h: 0 };
       if (mode === 'rect') setDraft({ ...base, type: 'rect', color: colorValue, size: stroke });
       else setDraft({ ...base, type: mode as 'highlight', color: mode === 'highlight' ? '#fde047' : mode === 'whiteout' ? '#ffffff' : '#000000' });
@@ -267,9 +288,14 @@ export default function PdfEditor({
     gesture.current = null;
     if (!g) return;
     if (g.kind === 'create') {
-      const d = draft as any;
+      let d = draft as any;
       setDraft(null);
       if (!d) return;
+      if (d.type === 'field' && (d.w <= 0.004 || d.h <= 0.004)) {
+        // A click places a field of the usual size for its kind.
+        const [w, h] = Object.values(FIELD_MODES).find((m) => m!.field === d.field)!.size;
+        d = { ...d, w: Math.min(w / view.width, 1 - d.x), h: Math.min(h / view.height, 1 - d.y) };
+      }
       if (d.type === 'draw' ? d.points.length > 1 : d.w > 0.004 && d.h > 0.004) {
         commit([...annotations, d]);
         if (d.type !== 'draw') setSelected(d.id);
@@ -316,6 +342,16 @@ export default function PdfEditor({
     else if (a.type === 'whiteout') Object.assign(look, { background: '#fff', outline: '1px dashed #9ca3af' });
     else if (a.type === 'rect') Object.assign(look, { border: `${a.size * scale}px solid ${a.color}` });
     else if (a.type === 'redact') Object.assign(look, { background: 'rgb(0 0 0 / 0.78)', outline: '2px solid #f43f5e' });
+    else if (a.type === 'field') {
+      Object.assign(look, { background: 'rgb(219 228 255 / 0.75)', outline: '1px solid #6377c9' });
+      const Icon = a.field === 'checkbox' ? SquareCheck : a.field === 'dropdown' ? SquareChevronDown : TextCursorInput;
+      body = (
+        <span className="flex h-full items-center gap-1 overflow-hidden px-1 text-[10px] font-semibold leading-none text-[#2b3a80]">
+          <Icon size={11} className="shrink-0" />
+          {a.field !== 'checkbox' && <span className="truncate">{a.name}</span>}
+        </span>
+      );
+    }
     return (
       <div key={a.id} data-id={a.id} data-type={a.type} className={`absolute touch-none ${mode === 'draw' ? '' : 'cursor-move'}`} style={{ ...sized, ...look }}>
         {body}
@@ -331,7 +367,7 @@ export default function PdfEditor({
 
   const toolButton = (active: boolean) =>
     `flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold ${active ? 'bg-brand text-white' : 'text-muted hover:bg-surface-2 hover:text-fg'}`;
-  const showColor = kind !== 'redact' && (current ? 'color' in current && current.type !== 'whiteout' : ['text', 'draw', 'rect'].includes(mode));
+  const showColor = kind !== 'redact' && kind !== 'form' && (current ? 'color' in current && current.type !== 'whiteout' : ['text', 'draw', 'rect'].includes(mode));
   const showText = current?.type === 'text' || (!current && mode === 'text');
   const showStroke = !current && (mode === 'draw' || mode === 'rect');
 
@@ -347,7 +383,7 @@ export default function PdfEditor({
               </button>
             );
           })}
-          {kind !== 'redact' && (
+          {kind !== 'redact' && kind !== 'form' && (
             <>
               <button className={toolButton(false)} onClick={() => setSigning(true)}>
                 <Signature size={15} /> Signature
@@ -397,6 +433,12 @@ export default function PdfEditor({
           </p>
         )}
 
+        {kind === 'form' && !current && (
+          <p role="note" className="rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">
+            Click on the page to place a field, or drag to draw its size. Select a field to name it.
+          </p>
+        )}
+
         {kind === 'redact' && (
           <form
             className="flex flex-wrap items-center gap-2"
@@ -442,6 +484,28 @@ export default function PdfEditor({
             {current?.type === 'text' && (
               <textarea className="input w-56 py-1.5" rows={1} value={current.text} aria-label="Text content" autoFocus onFocus={(e) => e.target.select()} onChange={(e) => patch({ text: e.target.value } as any)} />
             )}
+            {current?.type === 'field' && (
+              <>
+                <label className="flex items-center gap-1.5 font-semibold text-muted">
+                  Name
+                  <input className="input w-40 py-1" value={current.name} aria-label="Field name" onChange={(e) => patch({ name: e.target.value } as any)} />
+                </label>
+                {current.field === 'text' && (
+                  <label className="flex items-center gap-1.5 font-semibold text-muted">
+                    <input type="checkbox" checked={!!current.multiline} onChange={(e) => patch({ multiline: e.target.checked } as any)} /> Multiple lines
+                  </label>
+                )}
+                {current.field === 'dropdown' && (
+                  <label className="flex items-center gap-1.5 font-semibold text-muted">
+                    Choices
+                    <textarea className="input w-44 py-1" rows={2} value={current.choices ?? ''} aria-label="Dropdown choices, one per line" placeholder="One per line" onChange={(e) => patch({ choices: e.target.value } as any)} />
+                  </label>
+                )}
+                <label className="flex items-center gap-1.5 font-semibold text-muted">
+                  <input type="checkbox" checked={!!current.required} onChange={(e) => patch({ required: e.target.checked } as any)} /> Required
+                </label>
+              </>
+            )}
             {showColor && (
               <label className="flex items-center gap-1.5 font-semibold text-muted">
                 Colour
@@ -467,7 +531,7 @@ export default function PdfEditor({
             )}
             {current && (
               <>
-                {doc.numPages > 1 && (
+                {doc.numPages > 1 && current.type !== 'field' && (
                   <label className="flex items-center gap-1.5 font-semibold text-muted">
                     <input type="checkbox" checked={!!current.allPages} onChange={(e) => patch({ allPages: e.target.checked })} /> On every page
                   </label>

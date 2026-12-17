@@ -47,6 +47,7 @@ export function pageMeta(route: string): PageMeta {
 /** What a tool does not do. Shown as an answer so expectations are clear before converting. */
 const LIMITS: Record<string, string> = {
   'compress-pdf': 'Savings depend on the file. PDFs made mostly of text are already small. The Extreme level turns pages into images, so text can no longer be selected.',
+  'scan-to-pdf': 'Pages tilted by up to 10 degrees are straightened. Trimming works best when the page lies on a darker surface with the whole sheet in the photo.',
   'ocr-pdf': 'English and Hindi are supported. Accuracy depends on scan quality, and handwriting is usually not recognised well.',
   'word-to-pdf': 'Text, headings, lists, tables and images are converted, but the exact Word page layout may differ. Old .doc files must be saved as .docx first.',
   'excel-to-pdf': 'All rows and columns are converted as tables. Charts, colours and cell formatting are not reproduced.',
@@ -61,6 +62,7 @@ const LIMITS: Record<string, string> = {
   'unlock-pdf': 'You need the password. This tool does not guess or crack passwords.',
   'protect-pdf': 'The password cannot be recovered, so keep it somewhere safe.',
   'letterhead-pdf': 'The letterhead must be a PDF. If you have it as a picture, turn it into a PDF with Images to PDF first.',
+  'create-form': 'Text boxes, checkboxes and dropdowns can be added. Signature fields and calculations are not supported yet.',
   'crop-pdf': 'Cropping hides the margins but keeps that content inside the file. Use Redact PDF to delete content.',
   'edit-pdf': 'You can add content and cover existing content. Rewriting the original text of a PDF is not supported.',
 };

@@ -239,6 +239,60 @@ export const fillForm: Engine = async ({ files, data, options }) => {
   };
 };
 
+/** Adds fillable fields drawn in the editor. Field boxes are fractions of the displayed page. */
+export const createForm: Engine = async ({ files, data, progress }) => {
+  const [item] = files;
+  const fields = ((data?.annotations ?? []) as Annotation[]).filter((a): a is Extract<Annotation, { type: 'field' }> => a.type === 'field');
+  if (!fields.length) throw new Error('Draw at least one field on a page.');
+  const { rgb } = await import('pdf-lib');
+  const doc = await loadPdf(item.file);
+  const form = doc.getForm();
+  const view = await openPdf(item.file);
+  const taken = new Set(form.getFields().map((f) => f.getName()));
+  const look = { backgroundColor: rgb(0.93, 0.95, 1), borderColor: rgb(0.55, 0.6, 0.72), borderWidth: 1 };
+  try {
+    for (const [n, a] of fields.entries()) {
+      progress((n / fields.length) * 90, 'Adding form fields');
+      const source = await view.doc.getPage(a.page + 1);
+      const viewport = source.getViewport({ scale: 1 });
+      const page = doc.getPage(a.page);
+      const [x, y] = viewport.convertToPdfPoint(a.x * viewport.width, (a.y + a.h) * viewport.height);
+      const box = { x, y, width: a.w * viewport.width, height: a.h * viewport.height, rotate: degrees(source.rotate), ...look };
+      // Names must be unique, and a dot would nest the field under another.
+      const wanted = (a.name.trim() || `Field ${n + 1}`).replace(/\./g, '_');
+      let name = wanted;
+      for (let i = 2; taken.has(name); i++) name = `${wanted} ${i}`;
+      taken.add(name);
+      if (a.field === 'checkbox') {
+        const box2 = form.createCheckBox(name);
+        if (a.required) box2.enableRequired();
+        box2.addToPage(page, box);
+      } else if (a.field === 'dropdown') {
+        const choices = (a.choices ?? '').split('\n').map((c) => c.trim()).filter(Boolean);
+        if (!choices.length) throw new Error(`Add at least one choice to the dropdown "${a.name || name}".`);
+        const list = form.createDropdown(name);
+        list.addOptions(choices);
+        if (a.required) list.enableRequired();
+        list.addToPage(page, box);
+      } else {
+        const text = form.createTextField(name);
+        if (a.multiline) text.enableMultiline();
+        if (a.required) text.enableRequired();
+        text.addToPage(page, box);
+        // Auto size keeps any amount of text inside the box.
+        text.setFontSize(0);
+      }
+    }
+  } finally {
+    await view.close();
+  }
+  return {
+    outputs: [pdfOutput(await doc.save(), `${baseName(item.name)}_form.pdf`)],
+    stats: [{ label: 'Fields', value: String(fields.length) }],
+    note: 'Anyone can now fill this PDF in a PDF reader, or here with Fill PDF Forms.',
+  };
+};
+
 export const compare: Engine = async ({ files, progress }) => {
   const [a, b] = files;
   const first = await openPdf(a.file);

@@ -28,23 +28,7 @@ export const imagesToPdf: Engine = async ({ files, options, progress }) => {
       bytes = await canvasToBytes(canvas, png ? 'image/png' : 'image/jpeg', quality);
       releaseCanvas(canvas);
     }
-    const image = png ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-
-    let pw: number;
-    let ph: number;
-    if (options.pageSize === 'fit') {
-      // Treat image pixels as 96 dpi.
-      pw = image.width * 0.75 + margin * 2;
-      ph = image.height * 0.75 + margin * 2;
-    } else {
-      const [a, b] = PAGE_SIZES[options.pageSize] ?? PAGE_SIZES.a4;
-      const wide = options.orientation === 'auto' ? image.width > image.height : options.orientation === 'landscape';
-      [pw, ph] = wide ? [b, a] : [a, b];
-    }
-    const scale = Math.min((pw - margin * 2) / image.width, (ph - margin * 2) / image.height);
-    const w = image.width * scale;
-    const h = image.height * scale;
-    doc.addPage([pw, ph]).drawImage(image, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+    await addImagePage(doc, bytes, png, options, margin);
   }
   const name = files.length === 1 ? baseName(files[0].name) : 'images';
   return {
@@ -52,6 +36,152 @@ export const imagesToPdf: Engine = async ({ files, options, progress }) => {
     stats: [{ label: 'Pages', value: String(files.length) }],
   };
 };
+
+async function addImagePage(doc: PDFDocument, bytes: Uint8Array, png: boolean, options: Record<string, any>, margin: number) {
+  const image = png ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+  let pw: number;
+  let ph: number;
+  if (options.pageSize === 'fit') {
+    // Treat image pixels as 96 dpi.
+    pw = image.width * 0.75 + margin * 2;
+    ph = image.height * 0.75 + margin * 2;
+  } else {
+    const [a, b] = PAGE_SIZES[options.pageSize] ?? PAGE_SIZES.a4;
+    const wide = options.orientation === 'auto' ? image.width > image.height : options.orientation === 'landscape';
+    [pw, ph] = wide ? [b, a] : [a, b];
+  }
+  const scale = Math.min((pw - margin * 2) / image.width, (ph - margin * 2) / image.height);
+  const w = image.width * scale;
+  const h = image.height * scale;
+  doc.addPage([pw, ph]).drawImage(image, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+}
+
+/** Image to PDF for page photos: straightens, trims the background and cleans up the paper. */
+export const scanToPdf: Engine = async ({ files, options, progress }) => {
+  const { planScan, toGray, whitenLevels, adaptiveThreshold } = await import('../lib/scanFix');
+  const doc = await PDFDocument.create();
+  const margin = { none: 0, small: 24, large: 48 }[options.margin as string] ?? 0;
+  const quality = { original: 0.95, balanced: 0.82, small: 0.6 }[options.quality as string] ?? 0.82;
+  const look = String(options.look ?? 'color');
+  let straightened = 0;
+  let cropped = 0;
+  for (const [i, item] of files.entries()) {
+    progress((i / files.length) * 90, `Cleaning up ${item.name}`);
+    let canvas = await imageToCanvas(item.file);
+    if (item.rotation) canvas = rotateCanvas(canvas, item.rotation);
+    flattenOnWhite(canvas);
+
+    if (options.straighten || options.autoCrop) {
+      const small = shrink(canvas, 700);
+      const pixels = small.getContext('2d')!.getImageData(0, 0, small.width, small.height);
+      const gray = toGray(pixels.data, small.width, small.height);
+      releaseCanvas(small);
+      const plan = planScan(gray, { straighten: !!options.straighten, crop: !!options.autoCrop });
+      if (plan.angle) {
+        canvas = turnCanvas(canvas, plan.angle, borderColor(pixels));
+        straightened++;
+      }
+      if (plan.crop) {
+        canvas = cropCanvas(canvas, plan.crop);
+        cropped++;
+      }
+    }
+
+    let png = false;
+    if (look !== 'color') {
+      // About 300 dpi on A4 is plenty for a page and keeps memory in check on phones.
+      if (Math.max(canvas.width, canvas.height) > 3200) {
+        const smaller = shrink(canvas, 3200);
+        releaseCanvas(canvas);
+        canvas = smaller;
+      }
+      const ctx = canvas.getContext('2d')!;
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const gray = toGray(pixels.data, canvas.width, canvas.height);
+      const levels = look === 'bw' ? adaptiveThreshold(gray) : whitenLevels(gray);
+      for (let p = 0, q = 0; p < levels.length; p++, q += 4) {
+        pixels.data[q] = pixels.data[q + 1] = pixels.data[q + 2] = levels[p];
+      }
+      ctx.putImageData(pixels, 0, 0);
+      png = look === 'bw';
+    }
+    const bytes = await canvasToBytes(canvas, png ? 'image/png' : 'image/jpeg', quality);
+    releaseCanvas(canvas);
+    await addImagePage(doc, bytes, png, options, margin);
+  }
+  const name = files.length === 1 ? baseName(files[0].name) : 'scan';
+  const stats = [{ label: 'Pages', value: String(files.length) }];
+  if (options.straighten) stats.push({ label: 'Straightened', value: String(straightened) });
+  if (options.autoCrop) stats.push({ label: 'Trimmed', value: String(cropped) });
+  return {
+    outputs: [pdfOutput(await doc.save(), `${name}.pdf`)],
+    stats,
+    note:
+      (options.straighten || options.autoCrop) && !straightened && !cropped
+        ? 'The photos already looked straight and trimmed, so they were kept as they are.'
+        : undefined,
+  };
+};
+
+function shrink(source: HTMLCanvasElement, longest: number): HTMLCanvasElement {
+  const scale = Math.min(1, longest / Math.max(source.width, source.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  canvas.getContext('2d')!.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+function borderColor(pixels: ImageData): string {
+  const { data, width, height } = pixels;
+  const sum = [0, 0, 0];
+  let n = 0;
+  const add = (x: number, y: number) => {
+    const p = (y * width + x) * 4;
+    sum[0] += data[p];
+    sum[1] += data[p + 1];
+    sum[2] += data[p + 2];
+    n++;
+  };
+  for (let x = 0; x < width; x++) {
+    add(x, 0);
+    add(x, height - 1);
+  }
+  for (let y = 0; y < height; y++) {
+    add(0, y);
+    add(width - 1, y);
+  }
+  return `rgb(${sum.map((v) => Math.round(v / n)).join(',')})`;
+}
+
+/** Turns clockwise by `angle` degrees, keeping the canvas size, so crop fractions still line up. */
+function turnCanvas(source: HTMLCanvasElement, angle: number, fill: string): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = fill;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((angle * Math.PI) / 180);
+  ctx.drawImage(source, -source.width / 2, -source.height / 2);
+  releaseCanvas(source);
+  return canvas;
+}
+
+function cropCanvas(source: HTMLCanvasElement, box: { x: number; y: number; width: number; height: number }): HTMLCanvasElement {
+  const sx = Math.round(box.x * source.width);
+  const sy = Math.round(box.y * source.height);
+  const sw = Math.max(1, Math.round(box.width * source.width));
+  const sh = Math.max(1, Math.round(box.height * source.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = sw;
+  canvas.height = sh;
+  canvas.getContext('2d')!.drawImage(source, sx, sy, sw, sh, 0, 0, sw, sh);
+  releaseCanvas(source);
+  return canvas;
+}
 
 async function hasExifRotation(file: File): Promise<boolean> {
   const head = new Uint8Array(await file.slice(0, 131072).arrayBuffer());
