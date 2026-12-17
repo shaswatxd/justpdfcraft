@@ -145,8 +145,11 @@ export function FormsPanel({ file, data, setData }: { file: Blob; data: any; set
     return (
       <div className="card p-8 text-center">
         <p className="font-bold">This PDF has no fillable fields.</p>
-        <p className="mt-1 text-sm text-muted">To type on a flat form, use the editor.</p>
-        <a href="/edit-pdf" className="btn-secondary mt-4">Open Edit PDF</a>
+        <p className="mt-1 text-sm text-muted">Add fields to it so it can be filled in, or type straight onto the page.</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <a href="/create-form" className="btn-secondary">Open Create PDF Form</a>
+          <a href="/edit-pdf" className="btn-secondary">Open Edit PDF</a>
+        </div>
       </div>
     );
   }

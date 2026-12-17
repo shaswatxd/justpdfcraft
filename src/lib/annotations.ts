@@ -12,4 +12,19 @@ export type Annotation = Base &
     | { type: 'highlight' | 'whiteout' | 'redact'; x: number; y: number; w: number; h: number; color: string }
     | { type: 'rect'; x: number; y: number; w: number; h: number; color: string; size: number }
     | { type: 'draw'; points: [number, number][]; color: string; size: number }
+    | {
+        type: 'field';
+        x: number;
+        y: number;
+        w: number;
+        h: number;
+        field: FieldKind;
+        name: string;
+        multiline?: boolean;
+        required?: boolean;
+        /** Dropdown choices, one per line. */
+        choices?: string;
+      }
   );
+
+export type FieldKind = 'text' | 'checkbox' | 'dropdown';
